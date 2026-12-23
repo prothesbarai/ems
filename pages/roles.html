@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roles and access - Binary Box Engineers</title>
+<link rel="icon" href="../assets/images/favicon.svg" type="image/svg+xml"><link rel="icon" href="../assets/images/favicon-32.png" type="image/png" sizes="32x32"><link rel="icon" href="../assets/images/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="../assets/images/apple-touch-icon.png"><link rel="manifest" href="../assets/site.webmanifest"><meta name="theme-color" content="#0a0f1e">
+<link rel="stylesheet" href="../assets/css/style.css"></head>
+<body>
+<script src="../assets/js/core.js"></script>
+<script>
+window.NEED = 'sa';
+let cur = null, D = null; // selected role name, and your unsaved edits to it
+const clone = r => ({ name: r.name, description: r.description || '', rank: r.rank, perms: r.perms.slice(), count: r.count });
+const norm = r => JSON.stringify([r.description || '', +r.rank, r.perms.slice().sort()]);
+const sorted = () => roles.slice().sort((a, b) => b.rank - a.rank || a.name.localeCompare(b.name));
+boot('roles', async () => {
+  if (!roles.length) { $('#main').innerHTML = '<div class="box empty">No roles yet. Run setup in Apps Script, or type role names in the Roles sheet.</div>'; return; }
+  if (!roles.some(r => r.name === cur)) cur = sorted()[0].name;
+  const saved = roles.find(r => r.name === cur); if (!D || D.name !== cur) D = clone(saved);
+  const dirty = norm(D) !== norm(saved);
+  const row = (k, label) => '<label class="swr"><span>' + label + '</span><span class="sw"><input type="checkbox" data-p="' + k + '"' + (D.perms.indexOf(k) > -1 ? ' checked' : '') + '><i></i></span></label>';
+  $('#main').innerHTML = '<div class="bar"><h2>Roles and access</h2><button class="p" onclick="addRole()">Add role</button></div>' +
+    '<p class="mu" style="margin-top:-6px">Add a role name in the <b>Roles</b> sheet (first column) or with the button, then choose here what it can open and do. Every option below is its own switch. Changes apply the next time that person loads a page.</p>' +
+    '<div class="rl"><div class="rlist"><div class="ri fixed"><b>Super Admin</b><span class="mu">Everything. Set from the Team page.</span></div>' +
+    sorted().map(r => '<button class="ri' + (r.name === cur ? ' on' : '') + '" data-r="' + esc(r.name) + '"><b>' + esc(r.name) + '</b><span class="mu">Level ' + r.rank + ', ' + r.count + (r.count === 1 ? ' person' : ' people') + '</span></button>').join('') + '</div>' +
+    '<div class="redit"><div class="bar" style="margin-bottom:6px"><h3 style="margin:0;font-size:19px">' + esc(D.name) + '</h3><div>' +
+    '<button id="pv" title="See the menu and screens this role gets">View as this role</button><button class="d" id="del"' + (D.count ? ' disabled title="Move its people to another role first"' : '') + '>Delete role</button><button class="p" id="sv"' + (dirty ? '' : ' disabled') + '>Save changes</button></div></div>' +
+    '<div class="row"><div style="flex:2"><label>Description (optional)</label><input id="rd" value="' + esc(D.description) + '" placeholder="What is this role for?"></div>' +
+    '<div><label>Seniority level</label><div class="lvl"><input id="rk" type="number" min="1" max="99" value="' + D.rank + '"></div></div></div>' +
+    '<div class="mp" id="mp"></div><p class="mu" style="margin:10px 0 0">Higher level means more senior. With the review switches below, a person can review roles with a lower level. Nobody can review themselves.</p>' +
+    PERM_SECTIONS.map(sec => {
+      const on = !sec.tab || D.perms.indexOf(sec.tab) > -1, sub = sec.tab ? (on ? 'On. This menu item is shown. Choose what they can do inside it' : 'Off. This menu item is hidden for this role') : sec.id === 'dash' ? 'Always in the menu. Choose which blocks it shows' : 'Work report options';
+      const head = '<div><h3>' + sec.title + '</h3><small id="h_' + sec.id + '">' + sub + '</small></div>' + (sec.tab ? '<span class="sw"><input type="checkbox" data-p="' + sec.tab + '" data-tab="' + sec.id + '" aria-label="' + sec.title + ' menu"' + (on ? ' checked' : '') + '><i></i></span>' : '');
+      return '<div class="sec2">' + (sec.tab ? '<label class="sech2 clk">' + head + '</label>' : '<div class="sech2">' + head + '</div>') +
+        '<div class="scol' + (on ? '' : ' off') + '" id="b_' + sec.id + '"' + (on ? '' : ' inert aria-hidden="true"') + '><div class="sin"><div class="sbody">' + sec.items.map(i => row(i[0], i[1])).join('') + '</div></div></div></div>';
+    }).join('') + '</div></div>';
+  menuPrev();
+  const m = $('#main');
+  m.querySelectorAll('.ri[data-r]').forEach(b => b.onclick = () => { cur = b.dataset.r; D = null; redraw(); });
+  m.querySelectorAll('[data-p]').forEach(c => c.onchange = () => {
+    const k = c.dataset.p, x = D.perms.indexOf(k); if (c.checked && x < 0) D.perms.push(k); if (!c.checked && x > -1) D.perms.splice(x, 1);
+    if (c.dataset.tab) { const b = $('#b_' + c.dataset.tab); b.classList.toggle('off', !c.checked); b.toggleAttribute('inert', !c.checked); b.setAttribute('aria-hidden', String(!c.checked)); $('#h_' + c.dataset.tab).textContent = c.checked ? 'On. This menu item is shown. Choose what they can do inside it' : 'Off. This menu item is hidden for this role'; }
+    menuPrev(); mark();
+  });
+  $('#rd').oninput = e => { D.description = e.target.value; mark(); }; $('#rk').oninput = e => { D.rank = Math.max(1, Math.min(99, +e.target.value || 1)); mark(); };
+  $('#sv').onclick = saveRole; $('#del').onclick = delRole; $('#pv').onclick = async () => { if (norm(D) !== norm(saved) && !(await ask('You have unsaved changes. The preview uses the saved role.', 'Preview anyway'))) return; startPreview(D.name); };
+});
+/* live look at the side menu this role will get, so every switch shows its effect straight away */
+function menuPrev() {
+  const P = k => D.perms.indexOf(k) > -1, it = [['Dashboard', 'dashboard', true], [P('tasks_view_all') ? 'All tasks' : 'My tasks', 'tasks', P('tab_tasks')], [P('reviews_view_all') ? 'Reviews' : 'My reviews', 'reviews', P('tab_reviews')], ['Employees', 'team', P('tab_team')], ['Projects', 'projects', P('tab_projects')], ['Attendance', 'clock', P('tab_attendance')], ['QR Codes', 'qr', P('tab_qr')], ['Barcodes', 'barcode', P('tab_barcodes')]];
+  $('#mp').innerHTML = '<span class="mph">Side menu for this role</span>' + it.map(i => '<span class="mc' + (i[2] ? '' : ' off') + '">' + ico(i[1]) + i[0] + '</span>').join('');
+}
+function mark() { const b = $("#sv"); if (b) b.disabled = norm(D) === norm(roles.find(r => r.name === cur)); }
+async function saveRole() {
+  // options inside a tab that is switched off are dropped, so the saved role is exactly what you see
+  const off = PERM_SECTIONS.filter(s => s.tab && D.perms.indexOf(s.tab) < 0).reduce((a, s) => a.concat(s.items.map(i => i[0])), []);
+  const perms = D.perms.filter(p => off.indexOf(p) < 0), back = busy($('#sv'), 'Saving...');
+  try { const r = await call('saveRole', { name: D.name, description: D.description, rank: D.rank, perms: perms }); D = null; toast('Role saved'); await adopt(r.state); } catch (e) { back(); toast(e.message, 'err'); }
+}
+async function delRole() {
+  if (!(await ask('Delete the role "' + D.name + '"?', 'Delete', true))) return;
+  const n = D.name; cur = null; D = null;
+  act(() => call('delRole', { name: n }), 'Role deleted', () => { roles = roles.filter(r => r.name !== n); });
+}
+function addRole() {
+  modal('<h3>Add role</h3><label>Role name</label><input id="n1" placeholder="e.g. Team Lead"><div class="row"><div><label>Seniority level</label><input id="n3" type="number" min="1" max="99" value="1"></div><div style="flex:2"><label>Start from (optional)</label><select id="n2"><option value="">No access, I will switch it on myself</option>' + roles.map(r => '<option>' + esc(r.name) + '</option>').join('') + '</select></div></div>' +
+    '<div class="end"><button onclick="closeM()">Cancel</button><button class="p" id="ok">Create role</button></div>');
+  $('#ok').onclick = async () => {
+    const n = val('n1').trim(), src = roles.find(r => r.name === val('n2')), back = busy($('#ok'), 'Creating...');
+    try { const r = await call('saveRole', { name: n, description: '', rank: src ? src.rank : +val('n3') || 1, perms: src ? src.perms : [] }); cur = n; D = null; closeM(); toast('Role created. Now choose its access.'); await adopt(r.state); }
+    catch (e) { back(); $('#me').textContent = e.message; }
+  };
+}
+</script></body></html>
