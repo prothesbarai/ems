@@ -83,11 +83,19 @@ async function apiCall(action, p, token) {
       token = r.data.token;
       return { token: token, user: await get('me') };
     }
-    if (action === 'init') return await loadAll(get);
+    if (action === 'init') {
+      const v = (await get('version')).v;
+      if (DB.me && DB.tasks && store.get('ver') === v) return { me: DB.me }; // >>> nothing changed
+      const data = await loadAll(get);
+      store.set('ver', v);
+      return data;
+    }
     if (action === 'attMonth') {
+      const v = (await get('version')).v;
+      if (p.ver === v) return { same: true, ver: v };
       const d = await get('attendance/month', { month: p.month });
       const records = d.records.map(attRow).concat(d.holidays.map(holidayRow));
-      return { records: records, total: records.length, ver: '', stamp: '' };
+      return { records: records, total: records.length, ver: v, stamp: '' };
     }
     if (action === 'changePw') {
       await get('auth/change-password', p);

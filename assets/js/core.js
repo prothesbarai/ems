@@ -151,7 +151,7 @@ const cls = s => String(s).replace(/ /g, '-');
 const ico = n => '<svg viewBox="0 0 24 24">' + IC[n] + '</svg>';
 const stars = n => '<span class="star" title="' + n + ' / 5">' + '\u2605'.repeat(Math.round(n)) + '\u2606'.repeat(5 - Math.round(n)) + '</span>';
 const today = () => new Date().toISOString().slice(0, 10);
-const nm = e => (users.find(u => u.email === e) || { name: e }).name;
+const nm = e => (users.find(u => u.email === e) || { name: /^deleted\d+\./.test(e) ? 'Deleted employee' : e }).name;
 const avg = e => { const r = reviews.filter(x => x.assignee === e); return r.length ? r.reduce((a, x) => a + Number(x.rating), 0) / r.length : 0; };
 const late = t => t.due && t.due < today() && t.status !== 'Done';
 /* The Super Admin can preview the app as any role (menu, dashboard and buttons follow that role). Real permissions are always enforced by the server. */
@@ -323,7 +323,7 @@ async function boot(page, render) {
   };
   window.redraw = draw;
   window.refresh = async force => {
-    const stop = built ? loading('Syncing') : (bar(true), () => bar(false)), before = JSON.stringify(DB.me);
+    bar(true); const stop = () => bar(false), before = JSON.stringify(DB.me);
     let changed = true;
     try {
       const r = await call('init', force ? { cv: {}, cs: {} } : {});
