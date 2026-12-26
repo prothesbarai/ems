@@ -98,15 +98,24 @@ async function pgLeaveList() {
     (shown.length ? '<div class="aw"><div class="at"><table class="att"><thead><tr><th>Applied</th>' + (many ? '<th>Employee</th>' : '') + '<th>Leave type</th><th>Dates</th><th>Days</th><th>Subject / Description</th><th>Contact</th><th>Status</th><th></th></tr></thead><tbody>' +
       shown.map((x, i) => {
         const mine = x.email === me.email, pend = x.status === 'Pending'; let act = '';
-        if (pend && ap && (!mine || isSA())) act += '<button class="s p" data-a="Approved" data-i="' + i + '">Approve</button> <button class="s d" data-a="Rejected" data-i="' + i + '">Reject</button> ';
+
+        if (((pend && ap) || (!pend && can('leave_change'))) && (!mine || isSA())) {
+          if (x.status !== 'Approved') act += '<button class="s p" data-a="Approved" data-i="' + i + '">Approve</button> ';
+          if (x.status !== 'Rejected') act += '<button class="s d" data-a="Rejected" data-i="' + i + '">Reject</button> ';
+        }
+
         if (pend && (mine || ap)) act += '<button class="s" data-a="cancel" data-i="' + i + '">Cancel</button>';
-        const by = x.decidedBy && x.status !== 'Pending' ? '<small>' + esc((users.find(u => u.email === x.decidedBy) || {}).name || x.decidedBy) + (x.note ? ': ' + esc(x.note) : '') + '</small>' : '';
+        const by = x.decidedBy && x.status !== 'Pending' ? '<small>' + esc(nm(x.decidedBy)) + (x.note ? ': ' + esc(x.note) : '') + '</small>' : '';
+
+        if (isSA()) act += ' <button class="s d" data-a="delete" data-i="' + i + '">Delete</button>';
+
         return '<tr class="ar ' + LS[x.status] + '"><td style="white-space:nowrap">' + fDay(String(x.createdAt).slice(0, 10)) + '</td>' + (many ? '<td class="l">' + esc(x.name) + '<small>' + esc(x.empId) + '</small></td>' : '') + '<td><b>' + esc(x.type) + '</b></td><td style="white-space:nowrap">' + lRange(x) + '</td><td>' + x.days + '</td><td class="l">' + esc(x.reason) + '</td><td>' + esc(x.contact) + '</td><td><span class="sp">' + x.status + '</span>' + by + '</td><td style="white-space:nowrap">' + act + '</td></tr>'; }).join('') + '</tbody></table></div></div>' + pgHTML(pgn)
       : '<div class="box empty">No leave applications.</div>');
   document.querySelectorAll('.chip[data-s]').forEach(c => c.onclick = () => { LF.s = c.dataset.s; LF.p = 1; window.redraw(); });
   document.querySelectorAll('button[data-a]').forEach(b => b.onclick = async () => {
     const x = shown[+b.dataset.i], k = b.dataset.a;
     if (k === 'cancel') { if (await ask('Cancel this leave application?', 'Cancel application', true)) act(() => call('leaveCancel', { id: x.id }), 'Application cancelled'); return; }
+    if (k === 'delete') { if (await ask('Delete this leave application?', 'Delete', true)) act(() => call('leaveDelete', { id: x.id }), 'Application deleted'); return; }
     if (await ask((k === 'Approved' ? 'Approve ' : 'Reject ') + x.name + '\u2019s ' + x.type + (k === 'Approved' ? '? Those days become Leave in attendance.' : '?'), k === 'Approved' ? 'Approve' : 'Reject', k === 'Rejected')) act(() => call('leaveDecide', { id: x.id, decision: k }), 'Application ' + k.toLowerCase());
   });
 }

@@ -186,6 +186,7 @@ async function apiMore(action, p, get) {
       return { ok: 1, mail: d.mail, senderStatus: '' };
     }
     case 'leaveDecide': return send('leave/decide', pick('id', 'decision', 'note'));
+    case 'leaveDelete': return send('leave/delete', pick('id'));
     case 'leaveCancel': return send('leave/decide', { id: p.id, decision: 'Cancelled' });
     case 'leaveTypeAdd': return send('leave/types/add', pick('name'));
     case 'leaveTypeDel': return send('leave/types/delete', pick('name'));
@@ -198,7 +199,7 @@ async function apiMore(action, p, get) {
 async function leaveData(p, get) {
   const me = await get('me'), o = await get('leave/options');
   const can = x => me.isSuper || me.perms.includes(x);
-  const many = can('leave_view_all') || can('leave_approve');
+  const many = can('leave_view_all') || can('leave_approve') || can('leave_change');
 
   if (p && p.page) { // >>> One page of the application list
     const status = !p.status || p.status === 'all' ? '' : p.status;
