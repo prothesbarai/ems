@@ -1,5 +1,6 @@
 // >>> Talks to the Go API, but gives back data in the same shape as the old Apps Script
-const API_BASE = 'http://localhost:5000/api/';
+// const API_BASE = 'http://localhost:5000/api/'; // >> For Local
+const API_BASE = 'https://kali.tail08f16a.ts.net/api/'; // >> For Github
 
 async function req(path, body, token) {
   const h = { 'Content-Type': 'application/json' };
