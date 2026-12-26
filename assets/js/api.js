@@ -143,7 +143,7 @@ async function apiWrite(action, p, get) {
       return get('users/save', Object.assign(pick('email', 'name', 'team', 'password', 'empId', 'designation', 'joiningDate'),
         { id: old ? old.id : 0, roleId: role ? role.id : same ? same.roleId : 0, active: !!p.active }));
     }
-
+    case 'delUser': return get('users/delete', { id: await userId(p.email) });
     case 'saveCode': return get('codes/save', pick('kind', 'type', 'title', 'payload', 'meta'));
     case 'delCode': return get('codes/delete', pick('id'));
   }

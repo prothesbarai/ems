@@ -22,10 +22,14 @@ boot('team', async () => {
       return '<tr><td>' + (link ? '<a class="lk" href="' + href + '">' + who(u.name) + '</a>' : who(u.name)) + (u.active ? '' : ' <span class="mu">(disabled)</span>') + '</td><td>' + esc(u.empId || '-') + '</td><td>' + esc(u.designation || '-') + '</td><td>' + esc(u.role) + '</td><td>' + esc(u.team) + '</td>' +
         (rt ? '<td>' + (r ? stars(r) + ' ' + r.toFixed(1) : '<span class="mu">-</span>') + '</td>' : '') + '<td style="white-space:nowrap;text-align:right">' + (link ? '<a class="btn s" href="' + href + '">Profile</a> ' : '') +
         (can('tab_tasks') && can('tasks_view_all') ? '<a class="btn s" href="tasks.html?u=' + encodeURIComponent(u.email) + '">Tasks</a> ' : '') + (reviewable.indexOf(u.email) > -1 ? '<button class="s" onclick="revForm(\'' + esc(u.email) + '\')">Review</button> ' : '') +
-        (SA() ? '<button class="s" onclick="userForm(' + i + ')">Edit</button>' : '') + '</td></tr>';
+        (SA() ? '<button class="s" onclick="userForm(' + i + ')">Edit</button>' : '')  + (SA() && u.email !== me.email ? ' <button class="s" onclick="delUser(' + i + ')">Delete</button>' : '') + '</td></tr>';
     }).join('') + '</table></div>' + pgHTML(tp);
   $('#main').innerHTML = h;
 });
+async function delUser(i) {
+  const u = users[i];
+  if (await ask('Delete ' + u.name + '?', 'Delete', true)) act(() => call('delUser', { email: u.email }), 'Employee deleted');
+}
 function userForm(i) {
   const edit = i !== undefined, u = edit ? users[i] : { role: (roles[0] || {}).name, team: 'App', active: true, joiningDate: today() };
   const isSA = u.role === 'Super Admin', self = edit && u.email === me.email;
