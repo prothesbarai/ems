@@ -1,7 +1,10 @@
 /* ====== Apps Script Web app URL (must end with /exec) ====== */
 /* folder helpers: index.html is in the root, every other page is in /pages/ */
 const IN_PAGES = location.pathname.indexOf('/pages/') > -1, PG = IN_PAGES ? '' : 'pages/', HOME = IN_PAGES ? '../index.html' : 'index.html';
-const API_URL = 'https://script.google.com/macros/s/AKfycbzaaduDIQ5m4KKRomi1Zf4d7rzq5XrvaUl6IMaTeo9Or8epags-XBZeRJ-0_nTx_cd1xQ/exec';
+
+
+
+
 
 /* Every option in the app is a permission, grouped by tab. The Super Admin ticks them per role on the Roles page. */
 const PERM_SECTIONS = [
@@ -181,8 +184,7 @@ async function call(a, p) {
   try {
     if (READ_ONLY.indexOf(a) < 0) bust();
     if (NO_STATE.indexOf(a) < 0) p = Object.assign({ cv: cvNow(), cs: csNow() }, p || {}); // tell the server what we already have: it sends only what changed
-    const x = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ token: tok, action: a, payload: p || {} }) }); // no custom headers: avoids CORS preflight
-    r = await x.json();
+    r = await apiCall(a, p || {}, tok);
   } catch (e) { throw new Error('Cannot reach the server. Check API_URL in assets/js/core.js and the Apps Script deployment.'); }
   if (r && r.error) {
     if (r.error === 'SESSION' && a !== 'login') { signOut(); throw new Error('Session expired'); }
@@ -336,6 +338,7 @@ async function boot(page, render) {
     }
     if (!built) build(page); else syncNav(page);
     stop(); if (changed) await draw();
+    releaseBusy(); // >>> free the "Saving..." button
     fillPending();
     try { const f = sessionStorage.getItem('flash'); if (f) { sessionStorage.removeItem('flash'); toast(f); } } catch (e) {}
   };
