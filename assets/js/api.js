@@ -78,8 +78,14 @@ async function apiCall(action, p, token) {
   };
   try {
     if (action === 'login') {
-      const r = await req('web/login', { email: p.email, password: p.password });
-      if (r.error) return r;
+      let otp = '', r;
+      for (;;) {
+        r = await req('web/login', { email: p.email, password: p.password, deviceId: deviceId(), otp: otp });
+        if (r.error) return r;
+        if (!r.data.step) break; // >>> token received
+        otp = await askCode(r.data);
+        if (!otp) return { error: 'Login cancelled.' };
+      }
       token = r.data.token;
       return { token: token, user: await get('me') };
     }
@@ -221,4 +227,59 @@ async function leaveData(p, get) {
     sender: o.gmail || me.email, senderStatus: 'owner',
     connect: { configured: !!url, connected: o.gmail, url: url }
   };
+}
+
+// >>> Each browser gets its own id. Sign out does not remove it
+function deviceId() {
+  let id = localStorage.getItem('bbdev');
+  if (!id) {
+    id = Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, '0')).join('');
+    localStorage.setItem('bbdev', id);
+  }
+  return id;
+}
+
+// >>> Box for the 6 digit code. First time it shows the QR also. Cancel gives ''
+function askCode(d) {
+  return new Promise(done => {
+    const o = document.createElement('div');
+    o.id = 'dlg';
+    o.className = 'on';
+    const setup = d.step === 'setup'
+      ? '<p>Open Google Authenticator, press + and scan this QR.</p><div style="max-width:220px;margin:12px auto;background:#fff;padding:10px">' + CG.qrSvg(d.uri, { fg: '#000', bg: '#fff' }) + '</div><p style="word-break:break-all">Or type this key: <b>' + esc(d.secret) + '</b></p>'
+      : '<p>Type the code from Google Authenticator.</p>';
+    o.innerHTML = '<div class="dbox" style="background:#fff;color:#111"><h3 style="color:#111">Two-step verification</h3>' + setup + '<input id="otpv" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 digit code"><div class="end"><button id="otpn">Cancel</button><button id="otpy" class="p">Verify</button></div></div>';
+    document.body.appendChild(o);
+    const close = v => { o.remove(); done(v); };
+    document.getElementById('otpn').onclick = () => close('');
+    document.getElementById('otpy').onclick = () => close(document.getElementById('otpv').value.trim());
+    document.getElementById('otpv').focus();
+  });
+}
+
+// >>> Super Admin: approve / remove device, reset OTP
+async function devicesForm() {
+  const send = async (path, body) => {
+    const r = await req(path, body, tok);
+    if (r.error) throw new Error(r.error);
+    return r.data;
+  };
+  try {
+    const list = await send('devices/list');
+    const rows = list.map((x, i) => '<div style="padding:10px 0;border-bottom:1px solid var(--bd)"><b>' + esc(x.name) + '</b> (' + esc(x.email) + ') - ' + (x.approved ? 'Approved' : '<b>Waiting</b>') +
+      '<div style="font-size:12px;opacity:.7;word-break:break-word">' + esc(x.device) + ' | ' + esc(x.ip) + '</div>' +
+      (x.approved ? '' : '<button class="s p" data-do="ok" data-i="' + i + '">Approve</button> ') +
+      '<button class="s d" data-do="remove" data-i="' + i + '">Remove</button> <button class="s" data-do="otp" data-i="' + i + '">Reset OTP</button></div>').join('');
+    modal('<h3>Devices and OTP</h3>' + (rows || '<p>No device yet.</p>') + '<div class="end"><button onclick="closeM()">Close</button></div>', true);
+    document.querySelectorAll('#mb [data-do]').forEach(b => b.onclick = async () => {
+      const x = list[b.dataset.i], what = b.dataset.do;
+      if (what !== 'ok' && !confirm((what === 'otp' ? 'Reset OTP of ' : 'Remove this device of ') + x.name + '?')) return;
+      try {
+        if (what === 'otp') await send('users/reset-otp', { id: x.userId });
+        else await send('devices/decide', { id: x.id, approve: what === 'ok' });
+        toast('Done');
+        devicesForm();
+      } catch (e) { toast(e.message, 'err'); }
+    });
+  } catch (e) { toast(e.message, 'err'); }
 }

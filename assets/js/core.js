@@ -261,8 +261,8 @@ function navHTML(page) {
       return '<div class="ngp' + (o ? ' open' : '') + (here ? ' here' : '') + '"><button class="ngh" onclick="ngTog(this,\'' + n[0] + '\')">' + ico(n[2]) + n[1] + '<svg class="chv" viewBox="0 0 24 24">' + IC.chev + '</svg></button><div class="sub"><div>' +
         n[3].map(x => '<a href="' + x[0] + '.html" class="' + (x[0] === page ? 'on' : '') + '"><span class="sm">\u00bb</span>' + x[1] + '</a>').join('') + '</div></div></div>';
     }
-    return (n[0] === 'roles' ? '<div class="ng">Admin</div>' : '') + '<a href="' + n[0] + '.html" class="' + (n[0] === page ? 'on' : '') + '">' + ico(n[2]) + n[1] + '</a>';
-  }).join('');
+    return (n[0] === 'roles' ? '<div class="ng">Admin</div>' : '') + '<a href="' + n[0] + '.html" class="' + (n[0] === page ? 'on' : '') + '">' + icoico(n[2]) + n[1] + '</a>';
+  }).join('') + (isSA() ? '<a href="#" onclick="devicesForm();return false">' + ico('shield') + 'Devices and OTP</a>' : '');
 }
 /* after fresh data arrives, update the menu (and preview banner) in place if permissions changed */
 function syncNav(page) { const n = $('aside nav'); if (n) { const h = navHTML(page); if (n.innerHTML !== h) n.innerHTML = h; } const b = $('#pvbox'); if (b) b.innerHTML = pvBanner(); }
