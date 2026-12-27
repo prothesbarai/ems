@@ -85,7 +85,7 @@ async function apiCall(action, p, token) {
     }
     if (action === 'init') {
       const v = (await get('version')).v;
-      if (DB.me && DB.tasks && store.get('ver') === v) return { me: DB.me }; // >>> nothing changed
+      if (!(p && p.force) && DB.me && DB.tasks && store.get('ver') === v) return { me: DB.me }; // >>> nothing changed
       const data = await loadAll(get);
       store.set('ver', v);
       return data;

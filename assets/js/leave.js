@@ -146,7 +146,7 @@ async function mailForm() {
     '<label>To</label><textarea id="m1" rows="2" placeholder="hr@company.com, manager@company.com">' + esc(m.to || '') + '</textarea>' +
     '<label>CC</label><textarea id="m2" rows="2" placeholder="boss@company.com">' + esc(m.cc || '') + '</textarea>' +
     '<label class="ck"><input type="checkbox" id="m3"' + (m.ccSelf ? ' checked' : '') + '> Also CC the person who applies</label>' +
-    '<div class="mu" style="margin-top:6px">Replies go to the person who applied. The email is sent from the Google account that owns the Apps Script.</div>' +
+    '<div class="mu" style="margin-top:6px">Replies go to the person who applied. </div>' +
     '<div class="end"><button onclick="closeM()">Cancel</button><button id="mt">Send test to me</button><button class="p" id="sv">Save</button></div>');
   const body = () => ({ enabled: $('#m0').checked, to: val('m1'), cc: val('m2'), ccSelf: $('#m3').checked });
   $('#sv').onclick = () => submit('leaveMailSave', body(), 'Email settings saved');

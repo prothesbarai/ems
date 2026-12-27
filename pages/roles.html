@@ -1,5 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: blob: https://kali.tail08f16a.ts.net; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Roles and access - Binary Box Engineers</title>
 <link rel="icon" href="../assets/images/favicon.svg" type="image/svg+xml"><link rel="icon" href="../assets/images/favicon-32.png" type="image/png" sizes="32x32"><link rel="icon" href="../assets/images/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="../assets/images/apple-touch-icon.png"><link rel="manifest" href="../assets/site.webmanifest"><meta name="theme-color" content="#0a0f1e">
@@ -14,7 +16,7 @@ const clone = r => ({ name: r.name, description: r.description || '', rank: r.ra
 const norm = r => JSON.stringify([r.description || '', +r.rank, r.perms.slice().sort()]);
 const sorted = () => roles.slice().sort((a, b) => b.rank - a.rank || a.name.localeCompare(b.name));
 boot('roles', async () => {
-  if (!roles.length) { $('#main').innerHTML = '<div class="box empty">No roles yet. Run setup in Apps Script, or type role names in the Roles sheet.</div>'; return; }
+  if (!roles.length) { $('#main').innerHTML = '<div class="box empty">No roles yet.</div>'; return; }
   if (!roles.some(r => r.name === cur)) cur = sorted()[0].name;
   const saved = roles.find(r => r.name === cur); if (!D || D.name !== cur) D = clone(saved);
   const dirty = norm(D) !== norm(saved);

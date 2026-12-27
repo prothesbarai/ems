@@ -316,3 +316,15 @@ tr.fl td{animation:flr 1.8s ease}@keyframes flr{0%,55%{background:color-mix(in s
 .pgn button.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
 .pgn button:disabled{opacity:.45;cursor:default;pointer-events:none}
 .pgn .dots{padding:0 2px}
+
+/* >>> Brand logo */
+.brand{text-decoration:none;gap:12px;cursor:pointer}
+.brand:hover b{color:#aeb9ff}
+.brand .lg{width:44px;height:44px;fill:none;stroke:none}
+.lg{flex:none;filter:drop-shadow(0 6px 14px rgba(70,88,255,.45))}
+.brand .lg path{fill:#fff;stroke:none}
+.lg-cube{animation:lgFloat 3.2s ease-in-out infinite}
+.lg-shine{transform:translateX(0) rotate(20deg);animation:lgShine 4s ease-in-out infinite}
+@keyframes lgFloat{50%{transform:translateY(-2px)}}
+@keyframes lgShine{0%,45%{transform:translateX(0) rotate(20deg)}80%,100%{transform:translateX(90px) rotate(20deg)}}
+@media (prefers-reduced-motion:reduce){.lg-cube,.lg-shine{animation:none}}
