@@ -108,7 +108,7 @@ async function pgList() {
   const isL = x => x.s === 'Present' && x.late > 0, N = f => list.filter(f).length, pr = list.filter(x => x.s === 'Present'), avgIn = pr.length ? pr.reduce((a, x) => a + tm(x.r.inTime), 0) / pr.length : null;
   const chips = [['all', 'All', list.length], ['Present', 'Present', pr.length], ['Late', 'Late', N(isL)], ['Leave', 'Leave', N(x => x.s === 'Leave')], ['Holiday', 'Holiday', N(x => x.s === 'Holiday')], ['Absent', 'Absent', N(x => x.s === 'Absent')]];
   const shown = list.filter(x => AF.s === 'all' || (AF.s === 'Late' ? isL(x) : x.s === AF.s)); CUR = shown;
-  if (AF.focus) { const k = shown.findIndex(x => x.date === AF.focus); if (k > -1) (PGS.att || (PGS.att = { p: 1, sig: '' })).p = Math.floor(k / PAGE_SIZE) + 1; }
+  if (AF.focus) { const k = shown.findIndex(x => x.date === AF.focus); if (k > -1 && AF.jumped !== AF.focus) { AF.jumped = AF.focus; PGS.att = { p: Math.floor(k / PAGE_SIZE) + 1, sig: AF.m + '|' + AF.who + '|' + AF.s + '|f' + AF.focus }; } } // >>> jump to that day only one time
   const pg = pgSlice('att', shown, AF.m + '|' + AF.who + '|' + AF.s + '|' + (AF.focus ? 'f' + AF.focus : ''));
   const canE = can('att_edit') || can('att_edit_own'), stat = (v, l) => '<div class="stat"><b>' + v + '</b><span>' + l + '</span></div>';
   const lim = new Date(+t.date.slice(0, 4), +t.date.slice(5, 7), 1), limKey = lim.getFullYear() + '-' + p2(lim.getMonth() + 1), nx = new Date(y, mo, 1), nm2 = nx.getFullYear() + '-' + p2(nx.getMonth() + 1), pv = new Date(y, mo - 2, 1), pm2 = pv.getFullYear() + '-' + p2(pv.getMonth() + 1);
@@ -130,7 +130,7 @@ async function pgList() {
   if ($('#mt')) $('#mt').onclick = () => { AF.m = t.date.slice(0, 7); window.redraw(); };
   if ($('#aw')) $('#aw').onchange = e => { AF.who = e.target.value; AF.n = 150; window.redraw(); };
   $('#vw').onclick = () => { AF.open = !AF.open; AF.focus = ''; AF.scroll = AF.open; window.redraw(); };
-  document.querySelectorAll('.cd').forEach(c => { const go = () => { AF.open = true; AF.focus = c.dataset.d; AF.n = 1000; AF.s = 'all'; AF.scroll = true; window.redraw(); }; c.onclick = go; c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; });
+  document.querySelectorAll('.cd').forEach(c => { const go = () => { AF.open = true; AF.focus = c.dataset.d; AF.jumped = ''; AF.n = 1000; AF.s = 'all'; AF.scroll = true; window.redraw(); }; c.onclick = go; c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; });
   document.querySelectorAll('.chip[data-s]').forEach(c => c.onclick = () => { AF.s = c.dataset.s; AF.n = 150; window.redraw(); });
   if (AF.scroll) { AF.scroll = false; const row = AF.focus && document.querySelector('tr[data-d="' + AF.focus + '"]'), el = row || $('#sheet'); if (el && el.scrollIntoView) { el.scrollIntoView({ behavior: 'smooth', block: row ? 'center' : 'start' }); if (row) row.classList.add('fl'); } }
 }
