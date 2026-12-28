@@ -272,7 +272,7 @@ function askCode(d, problem) {
     const setup = d.step === 'setup';
     const o = faBox('<h3>' + (setup ? 'Enable two-factor authentication' : 'Two-factor authentication') + '</h3>' +
       (setup
-        ? '<p>Scan this QR with any authenticator app, then type the 6 digit code.</p><div class="q">' + CG.qrSvg(d.uri, { fg: '#000', bg: '#fff' }) + '</div><p>Cannot scan? Add this key in the app:</p><code>' + esc(d.secret) + '</code>'
+        ? '<p>Scan this QR with any authenticator app, then type the 6 digit code.</p><div class="q">' + CG.qrSvg(d.uri, { fg: '#000', bg: '#fff' }) + '</div>'
         : '<p class="m">Type the 6 digit code from your authenticator app.</p>') +
       '<input autocomplete="one-time-code" maxlength="6" inputmode="numeric" placeholder="000000"><div class="e">' + esc(problem || '') + '</div>' +
       '<button class="v">' + (setup ? 'Verify and enable 2FA' : 'Verify') + '</button>' +
