@@ -78,17 +78,20 @@ async function apiCall(action, p, token) {
   };
   try {
     if (action === 'login') {
-      let otp = '', r, ask = null, problem = '';
+      let otp = '', backup = '', r, ask = null, problem = '';
       for (;;) {
-        r = await req('web/login', { email: p.email, password: p.password, deviceId: deviceId(), otp: otp });
+        r = await req('web/login', { email: p.email, password: p.password, deviceId: deviceId(), otp: otp, backupCode: backup });
         if (r.error) {
           if (!ask || !r.error.startsWith('Wrong or used')) return r;
-          problem = r.error; // >>> wrong code: keep the box open
+          problem = r.error; // >>> keep the box open
+          if (r.error.includes('backup')) backup = '';
         } else if (!r.data.step) break; // >>> token received
-        else ask = r.data;
-        otp = await askCode(ask, problem);
-        if (!otp) return { error: 'Login cancelled.' };
+        else { ask = r.data; problem = ''; }
+        const v = await askCode(ask, problem);
+        if (!v) return { error: 'Login cancelled.' };
+        if (v.startsWith('B:')) { backup = v.slice(2); otp = ''; } else otp = v;
       }
+      if (r.data.backupCodes && r.data.backupCodes.length) await showBackupCodes(r.data.backupCodes, p.email);
       if (ask && ask.step === 'setup') sessionStorage.setItem('flash', 'Two-factor authentication is enabled');
       token = r.data.token;
       return { token: token, user: await get('me') };
@@ -243,39 +246,78 @@ function deviceId() {
   return id;
 }
 
-// >>> 2FA box. First time: QR to enable. Later: only the code. No skip option
+// >>> Shared premium box for 2FA screens
+function faBox(html) {
+  const o = document.createElement('div');
+  o.id = 'fa';
+  o.innerHTML = '<style>' +
+    '#fa{position:fixed;inset:0;z-index:100;display:flex;padding:16px;overflow:auto;background:rgba(3,6,16,.86);backdrop-filter:blur(8px)}' +
+    '#fa .c{margin:auto;width:100%;max-width:400px;padding:28px;border-radius:22px;background:#0f1530;border:1px solid #27315c;color:#eef1ff;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.6)}' +
+    '#fa h3{margin:0 0 6px;font-size:20px;color:#fff}#fa p{margin:0 0 14px;font-size:13.5px;color:#a9b4da}' +
+    '#fa .q{width:200px;margin:0 auto 14px;padding:12px;border-radius:14px;background:#fff}#fa .q svg{display:block;width:100%;height:auto}' +
+    '#fa code{display:block;margin-bottom:16px;padding:9px;border-radius:10px;background:#080c1f;color:#8fe3ff;font-size:13px;word-break:break-all;user-select:all}' +
+    '#fa .g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}#fa .g code{margin:0;font-size:15px}' +
+    '#fa input{box-sizing:border-box;width:100%;padding:13px;border-radius:12px;border:1px solid #3a4680;background:#fff;color:#0b1020;font-size:22px;font-weight:700;letter-spacing:5px;text-align:center}' +
+    '#fa input::placeholder{color:#b4bcd6}#fa .e{min-height:20px;margin:8px 0;font-size:13px;color:#ff8d8d}' +
+    '#fa button{width:100%;margin-top:8px;padding:12px;border-radius:12px;border:0;cursor:pointer;font-weight:700;font-size:14px;background:#1a2248;color:#dfe4ff}' +
+    '#fa button.v{background:linear-gradient(135deg,#5b4bff,#19a9f2);color:#fff}#fa button.x{background:transparent;color:#a9b4da}#fa button:disabled{opacity:.4;cursor:default}' +
+    '</style><div class="c">' + html + '</div>';
+  document.body.appendChild(o);
+  return o;
+}
+
+// >>> Gives back: 6 digit code, or "B:backup code", or '' for cancel
 function askCode(d, problem) {
   return new Promise(done => {
     const setup = d.step === 'setup';
-    const o = document.createElement('div');
-    o.id = 'fa';
-    o.innerHTML = '<style>' +
-      '#fa{position:fixed;inset:0;z-index:100;display:flex;padding:16px;overflow:auto;background:rgba(3,6,16,.82);backdrop-filter:blur(8px)}' +
-      '#fa .c{margin:auto;width:100%;max-width:400px;padding:28px;border-radius:22px;background:#0f1530;border:1px solid #27315c;color:#eef1ff;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.6)}' +
-      '#fa h3{margin:0 0 6px;font-size:20px;color:#fff}#fa p{margin:0 0 14px;font-size:13.5px;color:#a9b4da}' +
-      '#fa .q{width:200px;margin:0 auto 14px;padding:12px;border-radius:14px;background:#fff}#fa .q svg{display:block;width:100%;height:auto}' +
-      '#fa code{display:block;margin-bottom:16px;padding:9px;border-radius:10px;background:#080c1f;color:#8fe3ff;font-size:12.5px;word-break:break-all;user-select:all}' +
-      '#fa input{box-sizing:border-box;width:100%;padding:13px;border-radius:12px;border:1px solid #3a4680;background:#fff;color:#0b1020;font-size:24px;font-weight:700;letter-spacing:10px;text-align:center}' +
-      '#fa input::placeholder{color:#b4bcd6}#fa .e{min-height:20px;margin:8px 0;font-size:13px;color:#ff8d8d}' +
-      '#fa button{width:100%;padding:12px;border-radius:12px;border:0;cursor:pointer;font-weight:700;font-size:14px}' +
-      '#fa .v{background:linear-gradient(135deg,#5b4bff,#19a9f2);color:#fff}#fa .x{margin-top:8px;background:transparent;color:#a9b4da}' +
-      '</style><div class="c"><h3>' + (setup ? 'Enable two-factor authentication' : 'Two-factor authentication') + '</h3>' +
+    const o = faBox('<h3>' + (setup ? 'Enable two-factor authentication' : 'Two-factor authentication') + '</h3>' +
       (setup
-        ? '<p>Scan this QR with Google Authenticator or any authenticator app, then type the 6 digit code.</p><div class="q">' + CG.qrSvg(d.uri, { fg: '#000', bg: '#fff' }) + '</div><p>Cannot scan? Add this key in the app:</p><code>' + esc(d.secret) + '</code>'
-        : '<p>Open your authenticator app and type the 6 digit code.</p>') +
-      '<input inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"><div class="e">' + esc(problem || '') + '</div>' +
-      '<button class="v">' + (setup ? 'Verify and enable 2FA' : 'Verify') + '</button><button class="x">Cancel sign in</button></div>';
-    document.body.appendChild(o);
-    const input = o.querySelector('input');
+        ? '<p>Scan this QR with any authenticator app, then type the 6 digit code.</p><div class="q">' + CG.qrSvg(d.uri, { fg: '#000', bg: '#fff' }) + '</div><p>Cannot scan? Add this key in the app:</p><code>' + esc(d.secret) + '</code>'
+        : '<p class="m">Type the 6 digit code from your authenticator app.</p>') +
+      '<input autocomplete="one-time-code" maxlength="6" inputmode="numeric" placeholder="000000"><div class="e">' + esc(problem || '') + '</div>' +
+      '<button class="v">' + (setup ? 'Verify and enable 2FA' : 'Verify') + '</button>' +
+      (setup ? '' : '<button class="b">Lost your phone? Use a backup code</button>') + '<button class="x">Cancel sign in</button>');
+    const input = o.querySelector('input'), error = o.querySelector('.e');
+    let backup = false;
     const close = v => { o.remove(); done(v); };
     const verify = () => {
-      if (/^\d{6}$/.test(input.value)) close(input.value);
-      else o.querySelector('.e').textContent = 'Type the 6 digit code.';
+      const v = input.value.trim();
+      if (backup ? v.replace(/[-\s]/g, '').length === 10 : /^\d{6}$/.test(v)) close(backup ? 'B:' + v : v);
+      else error.textContent = backup ? 'Type the full backup code.' : 'Type the 6 digit code.';
     };
-    input.oninput = () => { input.value = input.value.replace(/\D/g, ''); if (input.value.length === 6) verify(); };
+    input.oninput = () => { if (!backup) { input.value = input.value.replace(/\D/g, ''); if (input.value.length === 6) verify(); } };
+    if (!setup) o.querySelector('.b').onclick = e => {
+      backup = !backup;
+      input.value = ''; error.textContent = '';
+      input.maxLength = backup ? 11 : 6;
+      input.inputMode = backup ? 'text' : 'numeric';
+      input.placeholder = backup ? 'xxxxx-xxxxx' : '000000';
+      o.querySelector('.m').textContent = backup ? 'Type one of your saved backup codes. You will then get a new QR.' : 'Type the 6 digit code from your authenticator app.';
+      e.target.textContent = backup ? 'Use the authenticator app' : 'Lost your phone? Use a backup code';
+      input.focus();
+    };
     o.querySelector('.v').onclick = verify;
     o.querySelector('.x').onclick = () => close('');
     input.focus();
+  });
+}
+
+// >>> Shown one time. User must download or copy before going on
+function showBackupCodes(codes, email) {
+  return new Promise(done => {
+    const text = 'Binary Box backup codes for ' + email + '\n\n' + codes.join('\n') + '\n\nThese replace all older backup codes.\n';
+    const o = faBox('<h3>Save your backup codes</h3><p>If you lose your authenticator app, one of these gets you back in. They are shown only now.</p><div class="g">' +
+      codes.map(c => '<code>' + esc(c) + '</code>').join('') + '</div><button class="d">Download codes</button><button class="y">Copy codes</button><button class="v" disabled>I saved them, continue</button>');
+    const next = o.querySelector('.v');
+    o.querySelector('.d').onclick = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+      a.download = 'binarybox-backup-codes.txt';
+      a.click();
+      next.disabled = false;
+    };
+    o.querySelector('.y').onclick = () => navigator.clipboard.writeText(text).then(() => { next.disabled = false; toast('Copied'); });
+    next.onclick = () => { o.remove(); done(); };
   });
 }
 
