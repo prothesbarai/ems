@@ -78,14 +78,18 @@ async function apiCall(action, p, token) {
   };
   try {
     if (action === 'login') {
-      let otp = '', r;
+      let otp = '', r, ask = null, problem = '';
       for (;;) {
         r = await req('web/login', { email: p.email, password: p.password, deviceId: deviceId(), otp: otp });
-        if (r.error) return r;
-        if (!r.data.step) break; // >>> token received
-        otp = await askCode(r.data);
+        if (r.error) {
+          if (!ask || !r.error.startsWith('Wrong or used')) return r;
+          problem = r.error; // >>> wrong code: keep the box open
+        } else if (!r.data.step) break; // >>> token received
+        else ask = r.data;
+        otp = await askCode(ask, problem);
         if (!otp) return { error: 'Login cancelled.' };
       }
+      if (ask && ask.step === 'setup') sessionStorage.setItem('flash', 'Two-factor authentication is enabled');
       token = r.data.token;
       return { token: token, user: await get('me') };
     }
@@ -239,21 +243,39 @@ function deviceId() {
   return id;
 }
 
-// >>> Box for the 6 digit code. First time it shows the QR also. Cancel gives ''
-function askCode(d) {
+// >>> 2FA box. First time: QR to enable. Later: only the code. No skip option
+function askCode(d, problem) {
   return new Promise(done => {
+    const setup = d.step === 'setup';
     const o = document.createElement('div');
-    o.id = 'dlg';
-    o.className = 'on';
-    const setup = d.step === 'setup'
-      ? '<p>Open Google Authenticator, press + and scan this QR.</p><div style="max-width:220px;margin:12px auto;background:#fff;padding:10px">' + CG.qrSvg(d.uri, { fg: '#000', bg: '#fff' }) + '</div><p style="word-break:break-all">Or type this key: <b>' + esc(d.secret) + '</b></p>'
-      : '<p>Type the code from Google Authenticator.</p>';
-    o.innerHTML = '<div class="dbox" style="background:#fff;color:#111"><h3 style="color:#111">Two-step verification</h3>' + setup + '<input id="otpv" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 digit code"><div class="end"><button id="otpn">Cancel</button><button id="otpy" class="p">Verify</button></div></div>';
+    o.id = 'fa';
+    o.innerHTML = '<style>' +
+      '#fa{position:fixed;inset:0;z-index:100;display:flex;padding:16px;overflow:auto;background:rgba(3,6,16,.82);backdrop-filter:blur(8px)}' +
+      '#fa .c{margin:auto;width:100%;max-width:400px;padding:28px;border-radius:22px;background:#0f1530;border:1px solid #27315c;color:#eef1ff;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.6)}' +
+      '#fa h3{margin:0 0 6px;font-size:20px;color:#fff}#fa p{margin:0 0 14px;font-size:13.5px;color:#a9b4da}' +
+      '#fa .q{width:200px;margin:0 auto 14px;padding:12px;border-radius:14px;background:#fff}#fa .q svg{display:block;width:100%;height:auto}' +
+      '#fa code{display:block;margin-bottom:16px;padding:9px;border-radius:10px;background:#080c1f;color:#8fe3ff;font-size:12.5px;word-break:break-all;user-select:all}' +
+      '#fa input{box-sizing:border-box;width:100%;padding:13px;border-radius:12px;border:1px solid #3a4680;background:#fff;color:#0b1020;font-size:24px;font-weight:700;letter-spacing:10px;text-align:center}' +
+      '#fa input::placeholder{color:#b4bcd6}#fa .e{min-height:20px;margin:8px 0;font-size:13px;color:#ff8d8d}' +
+      '#fa button{width:100%;padding:12px;border-radius:12px;border:0;cursor:pointer;font-weight:700;font-size:14px}' +
+      '#fa .v{background:linear-gradient(135deg,#5b4bff,#19a9f2);color:#fff}#fa .x{margin-top:8px;background:transparent;color:#a9b4da}' +
+      '</style><div class="c"><h3>' + (setup ? 'Enable two-factor authentication' : 'Two-factor authentication') + '</h3>' +
+      (setup
+        ? '<p>Scan this QR with Google Authenticator or any authenticator app, then type the 6 digit code.</p><div class="q">' + CG.qrSvg(d.uri, { fg: '#000', bg: '#fff' }) + '</div><p>Cannot scan? Add this key in the app:</p><code>' + esc(d.secret) + '</code>'
+        : '<p>Open your authenticator app and type the 6 digit code.</p>') +
+      '<input inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"><div class="e">' + esc(problem || '') + '</div>' +
+      '<button class="v">' + (setup ? 'Verify and enable 2FA' : 'Verify') + '</button><button class="x">Cancel sign in</button></div>';
     document.body.appendChild(o);
+    const input = o.querySelector('input');
     const close = v => { o.remove(); done(v); };
-    document.getElementById('otpn').onclick = () => close('');
-    document.getElementById('otpy').onclick = () => close(document.getElementById('otpv').value.trim());
-    document.getElementById('otpv').focus();
+    const verify = () => {
+      if (/^\d{6}$/.test(input.value)) close(input.value);
+      else o.querySelector('.e').textContent = 'Type the 6 digit code.';
+    };
+    input.oninput = () => { input.value = input.value.replace(/\D/g, ''); if (input.value.length === 6) verify(); };
+    o.querySelector('.v').onclick = verify;
+    o.querySelector('.x').onclick = () => close('');
+    input.focus();
   });
 }
 
