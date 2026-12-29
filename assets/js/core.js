@@ -270,7 +270,7 @@ function build(page) {
   document.body.innerHTML = '<div id="bar"></div><div class="app"><aside><a class="brand" href="dashboard.html">' + logo(44) + '<div><b>Binary Box</b><small>Engineers</small></div></a>' +
     '<nav>' + navHTML(page) + '</nav>' +
     '<div class="me"><a class="mecard" href="profile.html?e=' + encodeURIComponent(me.email) + '">' + av(me.name, 34) + '<span>' + esc(me.name) + '<small>' + esc(me.role) + '</small></span></a>' +
-    '<div class="mb"><button onclick="pwForm()">Password</button><button onclick="signOut()">Sign out</button></div></div></aside><div class="scrim" onclick="toggleNav()"></div>' +
+    '<button type="button" class="thm" onclick="toggleTheme()" aria-label="Switch light or dark mode"></button><div class="mb"><button onclick="pwForm()">Password</button><button onclick="signOut()">Sign out</button></div></div></aside><div class="scrim" onclick="toggleNav()"></div>' +
     '<div class="content"><div id="pvbox">' + pvBanner() + '</div><div class="mtop"><button onclick="toggleNav()" aria-label="Menu">' + ico('menu') + '</button>' + logo(26) + 'Binary Box Engineers</div><main id="main"></main></div></div>' +
     '<div id="m"><div id="mb"></div></div><div class="lp" id="lp"></div>';
   $('#m').onclick = e => { if (e.target.id === 'm') closeM(); };

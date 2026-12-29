@@ -11,9 +11,11 @@
   };
   apply(saved || (sys.matches ? 'dark' : 'light'));
   sys.addEventListener('change', e => { if (!saved) apply(e.matches ? 'dark' : 'light'); });
+  window.toggleTheme = () => { saved = root.dataset.theme === 'dark' ? 'light' : 'dark'; try { localStorage.setItem(KEY, saved); } catch (e) {} apply(saved); };
   addEventListener('DOMContentLoaded', () => {
+    if (!document.querySelector('.a2')) return; // only the sign-in page has no menu
     btn = document.createElement('button'); btn.type = 'button'; btn.id = 'themeBtn';
-    btn.onclick = () => { saved = root.dataset.theme === 'dark' ? 'light' : 'dark'; try { localStorage.setItem(KEY, saved); } catch (e) {} apply(saved); };
+    btn.onclick = window.toggleTheme;
     document.documentElement.appendChild(btn); // outside body, so page re-renders keep it
     apply(root.dataset.theme);
   });

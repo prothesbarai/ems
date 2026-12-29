@@ -46,3 +46,35 @@ html .a2 .eye{color:var(--mu)!important}html .a2 .eye:hover{color:var(--tx)!impo
 html .a2 .go,html .a2 .go:hover,html .a2 .go.load{background:var(--ac);color:var(--acx);box-shadow:none}
 html .a2 .go .bcube i{color:var(--acx);border-color:var(--acx)}
 html .a2 .log li.done{color:var(--ok)}html .a2 .log li.err,html .a2 .msg{color:var(--er)}
+
+/* theme switch inside the menu */
+html aside .me .thm{width:100%;margin-top:8px;background:var(--hv);border:1px solid var(--bd);color:var(--tx)}
+html[data-theme="light"] .thm::after{content:"\1F319  Dark mode"}
+html[data-theme="dark"] .thm::after{content:"\2600\FE0F  Light mode"}
+/* menu groups (Attendance, Holiday, Leave): readable in every state */
+html aside nav .ngh,html aside nav .ngp.here .ngh{color:var(--tx)}
+html aside nav .ngh:hover{background:var(--hv);color:var(--ac)}
+html aside nav .ngp.here .ngh{font-weight:700}
+html aside nav .sub>div{margin-left:21px;border-left:2px solid var(--bd);padding-left:6px}
+html aside nav .sub a{padding:9px 12px;font-size:13.5px}
+html aside nav .sub .sm{display:none}
+/* easier to read and tap */
+html body{font-size:15px;line-height:1.6}
+html aside nav a,html aside nav .ngh{min-height:44px;font-size:14.5px}
+html aside nav a,html aside nav .ngh{color:var(--tx)}
+html aside nav a.on{color:var(--ac);box-shadow:inset 3px 0 0 var(--ac)}
+html aside nav a:hover{color:var(--ac)}
+html aside svg{color:var(--mu)}html aside a.on svg{color:var(--ac)}
+html button,html a.btn,html input,html select{min-height:40px;border-radius:10px}
+html input[type=checkbox],html input[type=radio]{min-height:0}
+html button.s,html a.btn.s{min-height:32px}
+html label{font-size:14px;color:var(--tx)}
+html h2{font-size:24px}html h3{font-size:16.5px;margin-top:4px}
+html .qa{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+html .qa a{min-height:76px}
+html .qa small,html .stat span{font-size:13.5px}
+html th{font-size:13px;color:var(--mu);background:var(--hv)}
+html table:not(.att) tbody tr:hover td{background:var(--hv)}
+html table.att thead th{color:#fff;background:var(--ink)}
+html .box,html .stats,html .qa a{border-radius:14px}
+html :focus-visible{outline:3px solid var(--ac);outline-offset:2px}
