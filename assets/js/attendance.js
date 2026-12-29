@@ -185,7 +185,7 @@ function editRow(i) {
     const s = sel ? sel.value : '', off = !!s;
     // a status (Leave / Weekend / Holiday) means the person did not work: times are switched off and cleared, remarks become required
     T4.forEach(id => { const el = $('#' + id); if (!el) return; if (off) { if (!el.disabled) el.dataset.v = el.value; el.value = ''; el.disabled = true; } else if (el.disabled) { el.value = el.dataset.v || ''; el.disabled = false; } });
-    if (sel) { $('#e7w').className = 'stw' + (s ? ' s-' + s.toLowerCase() : ''); $('#e5l').innerHTML = off ? 'Remarks <span class="rq">(required)</span>' : 'Remarks <span class="mu">(optional)</span>'; }
+    if (sel) { $('#e7w').className = 'stw' + (s ? ' s-' + s.toLowerCase() : ''); $('#e5l').innerHTML = off && s !== 'Weekend' ? 'Remarks <span class="rq">(required)</span>' : 'Remarks <span class="mu">(optional)</span>'; }
     $('#e6').value = off ? '' : calcX();
   };
   if (sel) { sel.value = st0; sel.onchange = apply; }
@@ -193,7 +193,7 @@ function editRow(i) {
   apply();
   $('#sv').onclick = () => {
     const s = sel ? sel.value : '';
-    if (s && !val('e5').trim()) { $('#me').textContent = 'Remarks are required when you choose ' + s + '.'; $('#e5').focus(); return; }
+    if (s && s !== 'Weekend' && !val('e5').trim()) { $('#me').textContent = 'Remarks are required when you choose ' + s + '.'; $('#e5').focus(); return; }
     const bad = s ? '' : timeProblem(x.date, val('e1'), full ? val('e2') : '', full ? val('e3') : '', full ? val('e4') : '');
     if (bad) { $('#me').textContent = bad; return; }
     MC = {}; submit('attEdit', { date: x.date, email: x.email, status: s, inTime: val('e1'), outTime: full ? val('e2') : '', lunchStart: full ? val('e3') : '', lunchEnd: full ? val('e4') : '', remarks: val('e5') }, 'Attendance saved');
