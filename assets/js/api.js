@@ -360,8 +360,27 @@ const APP_HELP = '<div style="text-align:left;margin:0 0 14px;padding:12px 14px;
 // >>> Password was right, but this new browser needs admin approval
 function pendingBox() {
   return new Promise(done => {
-    const o = faBox('<div style="width:64px;height:64px;margin:0 auto 14px;border-radius:50%;background:#12a36d;color:#fff;font-size:34px;line-height:64px">✓</div>' +
-      '<h3>Your email and password are correct</h3><p>This is your first login or a new browser, so the admin must approve it.</p><p>Please tell the admin, or wait. After approval, sign in again.</p><button class="v">OK</button>');
+    const step = (cls, icon, name, note) => '<div class="s ' + cls + '"><i><span>' + icon + '</span></i><b>' + name + '</b><small>' + note + '</small></div>';
+    const o = faBox('<style>' +
+      '#fa .f{display:flex;align-items:flex-start;margin:6px 0 20px}#fa .s{width:86px;flex:none}' +
+      '#fa .s i{display:flex;align-items:center;justify-content:center;width:62px;height:62px;margin:0 auto 8px;border-radius:50%;font-style:normal;font-size:28px;background:#1a2248;border:3px solid #2c376b}' +
+      '#fa .s b{display:block;font-size:13px;color:#fff}#fa .s small{display:block;font-size:11.5px;color:#a9b4da}' +
+      '#fa .ok i{background:#12a36d;border-color:#35d69a;color:#fff;animation:pop .5s ease-out}' +
+      '#fa .wait i{background:#3a2d0b;border-color:#ffb020;animation:ring 1.4s ease-out infinite}#fa .wait span{display:block;animation:flip 2s ease-in-out infinite}#fa .wait b{color:#ffcc5c}' +
+      '#fa .lock{opacity:.45}' +
+      '#fa .l{position:relative;flex:1;height:4px;margin-top:32px;border-radius:4px;background:#2c376b}#fa .l.g{background:#35d69a}' +
+      '#fa .l.g em{position:absolute;top:-4px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 10px #35d69a;animation:go 1.4s linear infinite}' +
+      '#fa .big{padding:12px;border-radius:14px;background:#2b2109;border:1px solid #ffb020;color:#ffe2a3;font-size:15px;line-height:1.7}' +
+      '@keyframes pop{0%{transform:scale(.3)}70%{transform:scale(1.15)}}' +
+      '@keyframes ring{0%{box-shadow:0 0 0 0 rgba(255,176,32,.6)}100%{box-shadow:0 0 0 18px rgba(255,176,32,0)}}' +
+      '@keyframes flip{0%,30%{transform:rotate(0)}70%,100%{transform:rotate(180deg)}}' +
+      '@keyframes go{from{left:0}to{left:calc(100% - 12px)}}' +
+      '@media (prefers-reduced-motion:reduce){#fa .c *{animation:none!important}}' +
+      '</style><h3>Admin Approval লাগবে</h3><p>Waiting for admin approval</p>' +
+      '<div class="f">' + step('ok', '✓', 'আপনি', 'Password ঠিক') + '<div class="l g"><em></em></div>' +
+      step('wait', '⏳', 'Admin', 'অনুমতি বাকি') + '<div class="l"></div>' + step('lock', '🔒', 'Login', 'এখনো বন্ধ') + '</div>' +
+      '<div class="big">📞 <b>এখন Admin-কে ফোন বা message করুন।</b><br>Admin approve করলে আবার <b>Sign in</b> চাপুন।</div>' +
+      '<button class="v">বুঝেছি</button>');
     o.querySelector('.v').onclick = () => { o.remove(); done(); };
   });
 }
