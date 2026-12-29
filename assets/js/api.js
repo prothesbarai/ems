@@ -85,6 +85,7 @@ async function apiCall(action, p, token) {
           if (!ask || !r.error.startsWith('Wrong or used')) return r;
           problem = r.error; // >>> keep the box open
           if (r.error.includes('backup')) backup = '';
+          if (r.error.startsWith('New device')) { await pendingBox(); return r; }
         } else if (!r.data.step) break; // >>> token received
         else { ask = r.data; problem = ''; }
         const v = await askCode(ask, problem);
@@ -342,8 +343,48 @@ async function devicesForm() {
         if (what === 'otp') await send('users/reset-otp', { id: x.userId });
         else await send('devices/decide', { id: x.id, approve: what === 'ok' });
         toast('Done');
+        paintBadge();
         devicesForm();
       } catch (e) { toast(e.message, 'err'); }
     });
   } catch (e) { toast(e.message, 'err'); }
 }
+
+// >>> Help to install the authenticator app (official store links)
+const APP_HELP = '<div style="text-align:left;margin:0 0 14px;padding:12px 14px;border-radius:12px;background:#151c3d;font-size:13px;color:#dfe4ff;line-height:1.7">' +
+  '<b>1.</b> Install <b>Google Authenticator</b> (official app by Google LLC).<br>' +
+  '<a href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin:6px 6px 6px 0;padding:7px 12px;border-radius:9px;background:#01875f;color:#fff;text-decoration:none;font-weight:700">▶ Google Play</a>' +
+  '<a href="https://apps.apple.com/app/google-authenticator/id388497605" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin:6px 0;padding:7px 12px;border-radius:9px;background:#000;color:#fff;text-decoration:none;font-weight:700">App Store (iPhone)</a><br>' +
+  '<b>2.</b> Open the app, press <b>+</b>, then <b>Scan a QR code</b>.<br><b>3.</b> Type the 6 digit code from the app below.</div>';
+
+// >>> Password was right, but this new browser needs admin approval
+function pendingBox() {
+  return new Promise(done => {
+    const o = faBox('<div style="width:64px;height:64px;margin:0 auto 14px;border-radius:50%;background:#12a36d;color:#fff;font-size:34px;line-height:64px">✓</div>' +
+      '<h3>Your email and password are correct</h3><p>This is your first login or a new browser, so the admin must approve it.</p><p>Please tell the admin, or wait. After approval, sign in again.</p><button class="v">OK</button>');
+    o.querySelector('.v').onclick = () => { o.remove(); done(); };
+  });
+}
+
+// >>> Red number: how many people wait for approval (Super Admin only)
+async function paintBadge() {
+  try {
+    if (!tok || !me || !isSA()) return;
+    const r = await req('devices/list', {}, tok);
+    if (r.error) return;
+    const count = new Set(r.data.filter(x => !x.approved).map(x => x.userId)).size;
+    document.querySelectorAll('aside nav a[onclick^="devicesForm"], .mtop button').forEach(el => {
+      let b = el.querySelector('.dvb');
+      if (!count) { if (b) b.remove(); return; }
+      if (!b) {
+        b = document.createElement('span');
+        b.className = 'dvb';
+        b.style.cssText = 'display:inline-block;min-width:18px;margin-left:auto;padding:0 5px;border-radius:9px;background:#ff4d4f;color:#fff;font:700 11px/18px sans-serif;text-align:center';
+        el.appendChild(b);
+      }
+      if (b.textContent !== String(count)) b.textContent = count;
+    });
+  } catch (e) {}
+}
+setTimeout(paintBadge, 1200);
+setInterval(paintBadge, 20000); // >>> check again every 20 second
