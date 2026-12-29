@@ -82,10 +82,10 @@ async function apiCall(action, p, token) {
       for (;;) {
         r = await req('web/login', { email: p.email, password: p.password, deviceId: deviceId(), otp: otp, backupCode: backup });
         if (r.error) {
+          if (r.error.startsWith('New device')) { await pendingBox(); return r; }
           if (!ask || !r.error.startsWith('Wrong or used')) return r;
           problem = r.error; // >>> keep the box open
           if (r.error.includes('backup')) backup = '';
-          if (r.error.startsWith('New device')) { await pendingBox(); return r; }
         } else if (!r.data.step) break; // >>> token received
         else { ask = r.data; problem = ''; }
         const v = await askCode(ask, problem);
