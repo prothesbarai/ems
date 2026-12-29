@@ -376,11 +376,11 @@ function pendingBox() {
       '@keyframes flip{0%,30%{transform:rotate(0)}70%,100%{transform:rotate(180deg)}}' +
       '@keyframes go{from{left:0}to{left:calc(100% - 12px)}}' +
       '@media (prefers-reduced-motion:reduce){#fa .c *{animation:none!important}}' +
-      '</style><h3>Admin Approval লাগবে</h3><p>Waiting for admin approval</p>' +
-      '<div class="f">' + step('ok', '✓', 'আপনি', 'Password ঠিক') + '<div class="l g"><em></em></div>' +
-      step('wait', '⏳', 'Admin', 'অনুমতি বাকি') + '<div class="l"></div>' + step('lock', '🔒', 'Login', 'এখনো বন্ধ') + '</div>' +
-      '<div class="big">📞 <b>এখন Admin-কে ফোন বা message করুন।</b><br>Admin approve করলে আবার <b>Sign in</b> চাপুন।</div>' +
-      '<button class="v">বুঝেছি</button>');
+      '</style><h3>Admin Approval Required</h3><p>Waiting for admin approval</p>' +
+      '<div class="f">' + step('ok', '✓', 'You', 'Password correct') + '<div class="l g"><em></em></div>' +
+      step('wait', '⏳', 'Admin', 'Approval pending') + '<div class="l"></div>' + step('lock', '🔒', 'Login', 'Still locked') + '</div>' +
+      '<div class="big">📞 <b>Please call or message the Admin now.</b><br>After the Admin approves your request, click <b>Sign in</b> again.</div>' +
+      '<button class="v">Got it</button>');
     o.querySelector('.v').onclick = () => { o.remove(); done(); };
   });
 }
