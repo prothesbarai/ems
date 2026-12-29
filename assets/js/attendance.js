@@ -166,6 +166,8 @@ function tickPast(i) {
   $('#sv').onclick = () => {
     if (!val('p1')) { $('#me').textContent = 'Add your IN time.'; return; }
     if (!val('p3').trim()) { $('#me').textContent = 'Remarks are required.'; $('#p3').focus(); return; }
+    const bad = timeProblem(x.date, val('p1'), val('p2'));
+    if (bad) { $('#me').textContent = bad; return; }
     MC = {}; submit('attSelf', { date: x.date, inTime: val('p1'), outTime: val('p2'), remarks: val('p3') }, 'Attendance added');
   };
 }
@@ -192,6 +194,8 @@ function editRow(i) {
   $('#sv').onclick = () => {
     const s = sel ? sel.value : '';
     if (s && !val('e5').trim()) { $('#me').textContent = 'Remarks are required when you choose ' + s + '.'; $('#e5').focus(); return; }
+    const bad = s ? '' : timeProblem(x.date, val('e1'), full ? val('e2') : '', full ? val('e3') : '', full ? val('e4') : '');
+    if (bad) { $('#me').textContent = bad; return; }
     MC = {}; submit('attEdit', { date: x.date, email: x.email, status: s, inTime: val('e1'), outTime: full ? val('e2') : '', lunchStart: full ? val('e3') : '', lunchEnd: full ? val('e4') : '', remarks: val('e5') }, 'Attendance saved');
   };
 }
@@ -212,7 +216,7 @@ function markForm() {
     '<label>IN time <span class="mu">(only for Present)</span></label><input type="time" id="k6" value="' + esc(cfg(t).start) + '"><label id="k5l">Remarks <span class="rq">(required)</span></label><input id="k5" maxlength="200" placeholder="e.g. Durga Puja, EL-3"><div class="end"><button onclick="closeM()">Cancel</button><button class="p" id="sv">Save</button></div>');
   $('#k3').onchange = () => { if (val('k4') < val('k3')) $('#k4').value = val('k3'); };
   $('#k2').onchange = () => { $('#k5l').innerHTML = val('k2') ? 'Remarks <span class="rq">(required)</span>' : 'Remarks <span class="mu">(optional)</span>'; };
-  $('#sv').onclick = () => { if (val('k1') === '*' && val('k2') && val('k2') !== 'Holiday') { $('#me').textContent = 'Only a holiday can be set for everyone. Pick a person for the other options.'; return; } if (val('k2') && !val('k5').trim()) { $('#me').textContent = 'Remarks are required.'; $('#k5').focus(); return; } MC = {}; submit('attMark', { email: val('k1'), status: val('k2'), from: val('k3'), to: val('k4'), inTime: val('k6'), remarks: val('k5') }, 'Saved'); };
+  $('#sv').onclick = () => { if (val('k1') === '*' && val('k2') && val('k2') !== 'Holiday') { $('#me').textContent = 'Only a holiday can be set for everyone. Pick a person for the other options.'; return; } if (val('k2') && !val('k5').trim()) { $('#me').textContent = 'Remarks are required.'; $('#k5').focus(); return; } const bad = val('k2') === 'Present' ? timeProblem(val('k3'), val('k6')) : ''; if (bad) { $('#me').textContent = bad; return; } MC = {}; submit('attMark', { email: val('k1'), status: val('k2'), from: val('k3'), to: val('k4'), inTime: val('k6'), remarks: val('k5') }, 'Saved'); };
 }
 function exportCsv() {
   const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"', r = ['Date,Name,Status,Remarks,IN time,Out time,Lunch (min),Late (min),Extra (min)'];
@@ -306,4 +310,16 @@ async function pgHolidayList() {
   $('#hp').onclick = () => { HL.y = String(y - 1); window.redraw(); };
   $('#hn').onclick = () => { HL.y = String(y + 1); window.redraw(); };
   document.querySelectorAll('button[data-i]').forEach(b => b.onclick = async () => { const x = g[+b.dataset.i]; if (await ask('Delete the holiday "' + x.remarks + '" (' + fDay(x.from) + (x.from === x.to ? '' : ' to ' + fDay(x.to)) + ')? Attendance on those days goes back to normal.', 'Delete', true)) act(() => call('holidayDel', { from: x.from, to: x.to }), 'Holiday deleted'); });
+}
+
+// >>> Website check of times. Server checks the same again
+function timeProblem(date, inT, outT, lunchStart, lunchEnd) {
+  const m = (attCfg.months || {})[date.slice(0, 7)] || {}, from = m.start || attCfg.start || '09:00', to = m.end || attCfg.end || '18:00';
+  const t = v => String(v || '').slice(0, 5);
+  if (inT && (t(inT) < '06:00' || t(inT) > '18:00')) return 'IN time must be between 06:00 AM and 06:00 PM.';
+  if (outT && t(outT) < '09:00') return 'Out time must be between 09:00 AM and 11:59 PM.';
+  if ([lunchStart, lunchEnd].some(v => v && (t(v) < from || t(v) > to))) return 'Lunch time must be within office hours (' + from + ' - ' + to + ').';
+  if (inT && outT && t(outT) <= t(inT)) return 'Out time must be after the IN time.';
+  if (lunchStart && lunchEnd && t(lunchEnd) <= t(lunchStart)) return 'Lunch end must be after lunch start.';
+  return '';
 }
