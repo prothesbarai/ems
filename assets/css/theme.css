@@ -1,0 +1,48 @@
+/* simple theme: loaded last, only changes looks */
+html[data-theme="light"]{--bg:#f6f7f9;--card:#fff;--tx:#1d2430;--mu:#5d6675;--bd:#e3e6eb;--hv:#f1f3f6;--ac:#2563c9;--acx:#fff;--tint:#e8f0fc;--ok:#157f4f;--wn:#9a5c00;--er:#c4291d;--star:#d69308;--ink:#2f3a4a;--cy:#2563c9;color-scheme:light}
+html[data-theme="dark"]{--bg:#111418;--card:#1a1f26;--tx:#e6e9ee;--mu:#9aa3b2;--bd:#2b323c;--hv:#222831;--ac:#7aabf5;--acx:#0d1520;--tint:#1f2d44;--ok:#4cc98a;--wn:#e5ad52;--er:#f28379;--star:#e5ad52;--ink:#283140;--cy:#7aabf5;color-scheme:dark}
+html body{font-size:14.5px}
+#themeBtn{position:fixed;top:8px;right:10px;z-index:80;width:38px;height:38px;padding:0;border-radius:50%;font-size:17px}
+@media print{#themeBtn{display:none}}
+/* sidebar */
+html aside{background:var(--card);color:var(--mu);border-right:1px solid var(--bd)}
+html .brand,html .mecard{color:var(--tx)}html .brand small,html .mecard small,html .ng{color:var(--mu)}
+html aside nav a{color:var(--mu)}
+html aside nav a:hover,html .mecard:hover{background:var(--hv);color:var(--tx)}
+html aside nav a.on{background:var(--tint);color:var(--ac);font-weight:600}
+html aside nav a.on::before,html .hero::before{display:none}
+html .me{border-color:var(--bd)}
+html .me button{background:var(--hv);color:var(--tx)}html .me button:hover{background:var(--tint);color:var(--ac)}
+html .lg,html .bcw,html .lpc .bcw,html .splash .bcw{filter:none}
+/* buttons, hero, small effects */
+html button.p,html a.btn.p{background:var(--ac);box-shadow:none}
+html button.p.dng{background:var(--er)}
+html .hero{background:#2557a7;box-shadow:none;border-radius:16px}
+html .hero p{color:#dbe7fb}
+html .ring .v{stroke:#fff;filter:none}
+html .lpc{background:var(--card);color:var(--tx);border-color:var(--bd);box-shadow:0 20px 50px -24px rgba(0,0,0,.45)}
+html .toast{background:#2b3341}
+html .lp .bcube i{color:var(--ac);border-color:var(--ac);background:var(--tint)}
+html #bar,html .track i,html .pbar i,html .lpc em:after{background:var(--ac)}
+/* sign-in page: same animations, calmer colours */
+html body:has(.a2){background:var(--bg);color:var(--tx)}
+html #rain{opacity:.1}
+html[data-theme="light"] #rain{filter:invert(1) hue-rotate(180deg);opacity:.16}
+html .a2 ~ .aur,html .aur{opacity:.1}
+html .vg{display:none}
+html .a2 .bn small,html .a2 .sub,html .a2 .card p.s,html .a2 .fine,html .a2 .log li{color:var(--mu)}
+html .a2 .hd1{background:none;-webkit-text-fill-color:var(--tx);color:var(--tx)}
+html .a2 .ft span{background:var(--card);border-color:var(--bd);color:var(--mu)}
+html .a2 .cube .f{background:color-mix(in srgb,var(--ac) 7%,transparent);border-color:color-mix(in srgb,var(--ac) 40%,transparent);color:var(--ac);text-shadow:none;box-shadow:none}
+html .a2 .core i{background:var(--tint);border-color:var(--ac);box-shadow:none}
+html .a2 .card{background:var(--card);border:1px solid var(--bd);box-shadow:0 20px 50px -30px rgba(0,0,0,.35);border-radius:18px}
+html .a2 .card::before,html .a2 .card::after{display:none}
+html .a2 .card h2,html .a2 .log li.run{color:var(--tx)}
+html .a2 .fl input{background:var(--bg);border-color:var(--bd);color:var(--tx)}
+html .a2 .fl input:focus{border-color:var(--ac)}
+html .a2 .fl label{color:var(--mu)}
+html .a2 .fl input:focus+label,html .a2 .fl input:not(:placeholder-shown)+label{color:var(--ac)}
+html .a2 .eye{color:var(--mu)!important}html .a2 .eye:hover{color:var(--tx)!important}
+html .a2 .go,html .a2 .go:hover,html .a2 .go.load{background:var(--ac);color:var(--acx);box-shadow:none}
+html .a2 .go .bcube i{color:var(--acx);border-color:var(--acx)}
+html .a2 .log li.done{color:var(--ok)}html .a2 .log li.err,html .a2 .msg{color:var(--er)}
