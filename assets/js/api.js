@@ -169,7 +169,7 @@ async function apiWrite(action, p, get) {
     case 'saveCode': return get('codes/save', pick('kind', 'type', 'title', 'payload', 'meta'));
     case 'delCode': return get('codes/delete', pick('id'));
   }
-  throw { error: 'এই কাজটা (' + action + ') এখনো নতুন server-এ যুক্ত হয়নি।' };
+  throw { error: 'This action (' + action + ') is not available on the new server yet.' };
 }
 
 // >>> Attendance, holiday and leave. null = not one of these, apiWrite will handle it
@@ -262,22 +262,99 @@ function faBox(html) {
     '#fa input::placeholder{color:#b4bcd6}#fa .e{min-height:20px;margin:8px 0;font-size:13px;color:#ff8d8d}' +
     '#fa button{width:100%;margin-top:8px;padding:12px;border-radius:12px;border:0;cursor:pointer;font-weight:700;font-size:14px;background:#1a2248;color:#dfe4ff}' +
     '#fa button.v{background:linear-gradient(135deg,#5b4bff,#19a9f2);color:#fff}#fa button.x{background:transparent;color:#a9b4da}#fa button:disabled{opacity:.4;cursor:default}' +
-    '</style><div class="c">' + html + '</div>';
+    FA_SETUP_CSS + '</style><div class="c">' + html + '</div>';
   document.body.appendChild(o);
   return o;
 }
+
+// >>> Visual 3 step guide for first time 2FA setup (official store links)
+const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2';
+const IOS_URL = 'https://apps.apple.com/app/google-authenticator/id388497605';
+
+function faSetup(d, problem) {
+  const link = 'target="_blank" rel="noopener noreferrer"';
+  const pane = (title, sub, body) => '<div class="pn"><b>' + title + '</b><span>' + sub + '</span>' + body + '</div>';
+  const phone = inner => '<svg class="art" viewBox="0 0 220 120" aria-hidden="true"><circle class="rg" cx="110" cy="60" r="46"/><circle class="rg r2" cx="110" cy="60" r="46"/>' +
+    '<rect x="80" y="6" width="60" height="108" rx="12" fill="#080c1f" stroke="#6f7fd0" stroke-width="2"/><rect x="99" y="11" width="22" height="4" rx="2" fill="#6f7fd0"/>' + inner + '</svg>';
+  return '<button class="x" aria-label="Cancel sign in">✕</button><div class="st"><i>↓</i><em></em><i>▦</i><em></em><i>✓</i></div><div class="vp">' +
+    pane('Get the app', 'Google Authenticator by Google LLC',
+      phone('<path d="M110 30l20 8v15c0 14-9 22-20 27-11-5-20-13-20-27V38z" fill="#5b4bff"/><path class="dl" d="M110 42v20m-8-8l8 8 8-8" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><rect x="92" y="94" width="36" height="5" rx="2.5" fill="#27315c"/><rect class="ld" x="92" y="94" width="36" height="5" rx="2.5" fill="#19e0a0"/>') +
+      '<a class="play" href="' + PLAY_URL + '" ' + link + '>' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#00d7fe" d="M3 2.6v18.800L12.700 12z"/><path fill="#00f076" d="M3 2.600 12.700 12l3.200-3.100L4.500 2.400C3.900 2.100 3.300 2.200 3 2.600z"/><path fill="#ffc900" d="m15.900 8.900-3.200 3.100 3.200 3.100 4-2.300c1-.600 1-1.000 0-1.600z"/><path fill="#ff3a44" d="M3 21.400c.3.400.9.500 1.500.200l11.400-6.500-3.200-3.100z"/></svg>' +
+      '<span><small>GET IT ON</small>Google Play</span></a><a class="ln" href="' + IOS_URL + '" ' + link + '>Using iPhone? Get it on the App Store</a>') +
+    pane('Scan the QR code', 'Open the app, tap +, then Scan a QR code',
+      '<div class="q">' + CG.qrSvg(d.uri, { fg: '#000', bg: '#fff' }) + '<u></u></div><a class="ln" href="' + esc(d.uri) + '">App on this phone? Tap to add</a>' +
+      '<details><summary>Can’t scan? Show setup key</summary><code>' + esc(d.secret) + '</code></details>') +
+    pane('Enter the code', 'Type the 6 digits shown for this account',
+      phone('<text x="110" y="52" text-anchor="middle" font-size="10" fill="#a9b4da">Your code</text><text class="num" x="110" y="70" text-anchor="middle" font-size="14" font-weight="700" fill="#8fe3ff">123 456</text><circle class="tm" cx="110" cy="92" r="8" fill="none" stroke="#19a9f2" stroke-width="3"/>') +
+      '<label class="otp"><input autocomplete="one-time-code" maxlength="6" inputmode="numeric" aria-label="6 digit code">' + '<i></i>'.repeat(6) + '</label>' +
+      '<div class="e">' + esc(problem || '') + '</div><button class="v">Verify and enable 2FA</button>') +
+    '</div><div class="nv"><button class="bk">‹ Back</button><button class="nx">Continue ›</button></div>';
+}
+
+// >>> Moves between the 3 steps and fills the 6 digit boxes. A wrong code opens the last step again
+function faSteps(o, start) {
+  const panes = o.querySelectorAll('.pn'), dots = o.querySelectorAll('.st i'), lines = o.querySelectorAll('.st em');
+  const back = o.querySelector('.bk'), next = o.querySelector('.nx');
+  const input = o.querySelector('input'), boxes = o.querySelectorAll('.otp i');
+  let at = start;
+  const paint = () => boxes.forEach((el, i) => {
+    el.textContent = input.value[i] || '';
+    el.className = input.value[i] ? 'f' : i === input.value.length ? 'cur' : '';
+  });
+  const show = () => {
+    panes.forEach((el, i) => el.className = 'pn' + (i === at ? ' on' : i < at ? ' past' : ''));
+    dots.forEach((el, i) => el.className = i === at ? 'now' : i < at ? 'on' : '');
+    lines.forEach((el, i) => el.className = i < at ? 'on' : '');
+    back.style.visibility = at ? 'visible' : 'hidden';
+    next.style.visibility = at < 2 ? 'visible' : 'hidden';
+    if (at === 2) setTimeout(() => input.focus({ preventScroll: true }), 400);
+  };
+  back.onclick = () => { at--; show(); };
+  next.onclick = () => { at++; show(); };
+  input.addEventListener('input', () => setTimeout(paint));
+  paint();
+  show();
+}
+
+const FA_SETUP_CSS = '#fa .c.sq{position:relative;display:flex;flex-direction:column;box-sizing:border-box;height:430px;max-height:calc(100vh - 32px);max-width:410px;padding:18px;border:1px solid transparent;' +
+    'background:radial-gradient(circle at 50% 0,#1d2760,#0c1128 65%) padding-box,conic-gradient(from var(--fa),#27315c,#5b4bff,#19e0f2,#27315c 45%,#27315c) border-box;animation:faIn .5s cubic-bezier(.2,.9,.3,1.25),faSpin 5s linear infinite}' +
+  '@property --fa{syntax:"<angle>";inherits:false;initial-value:0deg}' +
+  '#fa .sq button.x{position:absolute;top:10px;right:10px;width:28px;height:28px;margin:0;padding:0}' +
+  '#fa .st{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 0 12px}#fa .st i{width:30px;height:30px;line-height:30px;border-radius:50%;background:#1a2248;color:#6f7fb8;font-style:normal;font-weight:800;transition:.4s}' +
+  '#fa .st i.on,#fa .st i.now{background:linear-gradient(135deg,#5b4bff,#19a9f2);color:#fff}#fa .st i.now{box-shadow:0 0 0 5px rgba(91,75,255,.25),0 0 18px #19a9f2}' +
+  '#fa .st em{width:38px;height:3px;border-radius:3px;background:linear-gradient(90deg,#19a9f2 50%,#27315c 50%) 100% 0/200% 100%;transition:.5s}#fa .st em.on{background-position:0 0}' +
+  '#fa .vp{position:relative;flex:1;overflow:hidden}' +
+  '#fa .pn{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;overflow:auto;padding:0 4px;opacity:0;visibility:hidden;transform:translateX(70px) scale(.94);transition:.45s cubic-bezier(.2,.8,.2,1)}' +
+  '#fa .pn.past{transform:translateX(-70px) scale(.94)}#fa .pn.on{opacity:1;visibility:visible;transform:none}' +
+  '#fa .pn>b{font-size:19px;color:#fff}#fa .pn>span{font-size:12px;color:#a9b4da;margin:2px 0 8px}' +
+  '#fa .art{flex:none;width:220px;height:120px}#fa .rg{fill:none;stroke:#5b4bff;transform-origin:110px 60px;animation:faRing 2.4s ease-out infinite}#fa .r2{animation-delay:1.2s}' +
+  '#fa .dl{animation:faDrop 1.4s ease-in-out infinite}#fa .ld{transform-origin:92px 0;animation:faLoad 2.4s ease-in-out infinite}' +
+  '#fa .num{animation:faBlink 3s infinite}#fa .tm{stroke-dasharray:50.3;animation:faTime 6s linear infinite}' +
+  '#fa .play{display:inline-flex;align-items:center;gap:12px;margin-top:12px;padding:10px 26px;border-radius:14px;border:1px solid #6f7fd0;color:#fff;text-decoration:none;background:linear-gradient(110deg,#000 40%,#33407a 50%,#000 60%) 0 0/250% 100%;animation:faShine 3s linear infinite;box-shadow:0 10px 26px rgba(25,169,242,.3);transition:transform .2s}' +
+  '#fa .play:hover{transform:translateY(-2px)}#fa .play svg{width:30px;height:30px}#fa .play span{text-align:left;font-size:19px;font-weight:700;line-height:1.15}#fa .play small{display:block;font-size:10px;letter-spacing:1px}' +
+  '#fa .ln{margin-top:12px;font-size:12px;color:#8fe3ff}' +
+  '#fa .sq .q{position:relative;flex:none;width:160px;padding:10px;margin:4px 0 0;box-shadow:0 0 30px rgba(25,169,242,.45)}#fa .q u{position:absolute;left:6px;right:6px;top:8px;height:3px;border-radius:3px;background:#19a9f2;box-shadow:0 0 14px 4px rgba(25,169,242,.7);animation:faScan 2.2s ease-in-out infinite alternate}' +
+  '#fa details{width:100%;margin-top:6px;font-size:12px;color:#a9b4da}#fa summary{cursor:pointer}#fa .sq details code{margin:6px 0 0}' +
+  '#fa .otp{position:relative;display:flex;gap:7px;margin-top:8px}#fa .sq .otp input{position:absolute;inset:0;opacity:0;padding:0;letter-spacing:0}' +
+  '#fa .otp i{width:40px;height:48px;line-height:48px;border-radius:12px;background:#080c1f;border:1.5px solid #3a4680;color:#fff;font-style:normal;font-size:21px;font-weight:700;pointer-events:none;transition:.2s}' +
+  '#fa .otp i.f{border-color:#19a9f2;animation:faPop .25s}#fa .otp input:focus~i.cur{border-color:#8fe3ff;box-shadow:0 0 14px rgba(25,169,242,.7)}' +
+  '#fa .sq .e{min-height:18px;margin:4px 0}#fa .sq .v{margin:0;flex:none}' +
+  '#fa .nv{display:flex;justify-content:space-between;gap:10px;margin-top:10px}#fa .nv button{width:auto;margin:0;padding:10px 22px}#fa .nv .nx{background:linear-gradient(135deg,#5b4bff,#19a9f2);color:#fff;box-shadow:0 8px 20px rgba(60,110,255,.4)}' +
+  '@keyframes faIn{from{opacity:0;transform:scale(.85)}}@keyframes faSpin{to{--fa:360deg}}@keyframes faRing{from{transform:scale(.6);opacity:.9}to{transform:scale(1.7);opacity:0}}' +
+  '@keyframes faDrop{50%{transform:translateY(5px)}}@keyframes faLoad{from{transform:scaleX(0)}80%{transform:scaleX(1)}}@keyframes faShine{from{background-position:100% 0}to{background-position:-150% 0}}' +
+  '@keyframes faBlink{50%{opacity:.4}}@keyframes faTime{to{stroke-dashoffset:50.3}}@keyframes faPop{50%{transform:scale(1.15)}}@keyframes faScan{to{top:calc(100% - 11px)}}' +
+  '@media (prefers-reduced-motion:reduce){#fa *{animation:none!important;transition:none!important}}';
 
 // >>> Gives back: 6 digit code, or "B:backup code", or '' for cancel
 function askCode(d, problem) {
   return new Promise(done => {
     const setup = d.step === 'setup';
-    const o = faBox('<h3>' + (setup ? 'Enable two-factor authentication' : 'Two-factor authentication') + '</h3>' +
-      (setup
-        ? '<p>Scan this QR with any authenticator app, then type the 6 digit code.</p><div class="q">' + CG.qrSvg(d.uri, { fg: '#000', bg: '#fff' }) + '</div><p>Cannot scan? Add this key in the app:</p><code>' + esc(d.secret) + '</code>'
-        : '<p class="m">Type the 6 digit code from your authenticator app.</p>') +
-      '<input autocomplete="one-time-code" maxlength="6" inputmode="numeric" placeholder="000000"><div class="e">' + esc(problem || '') + '</div>' +
-      '<button class="v">' + (setup ? 'Verify and enable 2FA' : 'Verify') + '</button>' +
-      (setup ? '' : '<button class="b">Lost your phone? Use a backup code</button>') + '<button class="x">Cancel sign in</button>');
+    const o = faBox(setup ? faSetup(d, problem)
+      : '<h3>Two-factor authentication</h3><p class="m">Type the 6 digit code from your authenticator app.</p>' +
+        '<input autocomplete="one-time-code" maxlength="6" inputmode="numeric" placeholder="000000"><div class="e">' + esc(problem || '') + '</div>' +
+        '<button class="v">Verify</button><button class="b">Lost your phone? Use a backup code</button><button class="x">Cancel sign in</button>');
+    if (setup) { o.querySelector('.c').classList.add('sq'); faSteps(o, problem ? 2 : 0); }
     const input = o.querySelector('input'), error = o.querySelector('.e');
     let backup = false;
     const close = v => { o.remove(); done(v); };
@@ -299,7 +376,7 @@ function askCode(d, problem) {
     };
     o.querySelector('.v').onclick = verify;
     o.querySelector('.x').onclick = () => close('');
-    input.focus();
+    if (!setup) input.focus(); // >>> setup: start from step 1, no auto scroll
   });
 }
 
@@ -349,13 +426,6 @@ async function devicesForm() {
     });
   } catch (e) { toast(e.message, 'err'); }
 }
-
-// >>> Help to install the authenticator app (official store links)
-const APP_HELP = '<div style="text-align:left;margin:0 0 14px;padding:12px 14px;border-radius:12px;background:#151c3d;font-size:13px;color:#dfe4ff;line-height:1.7">' +
-  '<b>1.</b> Install <b>Google Authenticator</b> (official app by Google LLC).<br>' +
-  '<a href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin:6px 6px 6px 0;padding:7px 12px;border-radius:9px;background:#01875f;color:#fff;text-decoration:none;font-weight:700">▶ Google Play</a>' +
-  '<a href="https://apps.apple.com/app/google-authenticator/id388497605" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin:6px 0;padding:7px 12px;border-radius:9px;background:#000;color:#fff;text-decoration:none;font-weight:700">App Store (iPhone)</a><br>' +
-  '<b>2.</b> Open the app, press <b>+</b>, then <b>Scan a QR code</b>.<br><b>3.</b> Type the 6 digit code from the app below.</div>';
 
 // >>> Password was right, but this new browser needs admin approval
 function pendingBox() {
