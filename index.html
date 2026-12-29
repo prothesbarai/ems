@@ -60,7 +60,7 @@ body{background:#04060d;color:#e8ecf7;overflow-x:hidden}
 
 /* sign-in theme: same palette as the 2FA popup */
 :root{color-scheme:dark}
-.L{gap:20px}
+.L{gap:8px;padding-top:32px;padding-bottom:24px}
 body{background:#060a18;color:#eef1ff;font-size:15px;line-height:1.6}
 .aur{opacity:.2}.aur.a{background:radial-gradient(circle,#5b4bff,transparent 65%)}.aur.b{background:radial-gradient(circle,#19a9f2,transparent 65%)}
 .vg{background:radial-gradient(120% 90% at 50% 40%,transparent 40%,#050814 100%)}
@@ -68,8 +68,10 @@ body{background:#060a18;color:#eef1ff;font-size:15px;line-height:1.6}
 .bn b{color:#fff}.bn small,.sub{color:#a9b4da}
 .hd1{background:none;color:#fff;line-height:1.08}
 .ft span{background:#111938;border-color:#27315c;color:#c3ccee}
-.cube .f{border-color:rgba(111,127,208,.55);background:rgba(91,75,255,.08);color:rgba(143,227,255,.8);text-shadow:none;box-shadow:inset 0 0 36px rgba(91,75,255,.2)}
-.core i{background:rgba(91,75,255,.4);border-color:#19a9f2;box-shadow:0 0 26px rgba(91,75,255,.8)}
+/* cube: same gradient and white edges as the logo icon */
+.cube .f{border:1.5px solid rgba(255,255,255,.75);border-radius:6px;background:linear-gradient(135deg,rgba(70,88,255,.66),rgba(32,200,240,.54));color:rgba(255,255,255,.78);text-shadow:0 1px 2px rgba(12,24,90,.45);box-shadow:inset 0 0 34px rgba(255,255,255,.18),0 0 26px rgba(70,88,255,.3)}
+.core i{background:rgba(255,255,255,.34);border:2px solid #fff;box-shadow:0 0 26px rgba(255,255,255,.6),inset 0 0 18px rgba(255,255,255,.55)}
+.stage{filter:drop-shadow(0 22px 34px rgba(70,88,255,.45))}
 .card{max-width:430px;padding:38px 36px 30px;border-radius:22px;background:radial-gradient(120% 55% at 50% 0,rgba(64,82,190,.38),transparent 70%),#0f1530;border:1px solid #27315c;box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 60px -20px rgba(91,75,255,.45);backdrop-filter:none;-webkit-backdrop-filter:none}
 .card::before{background:radial-gradient(260px circle at var(--cx,50%) var(--cy,0%),rgba(25,169,242,.1),transparent 70%)}
 .card::after{background:linear-gradient(140deg,#19a9f2,transparent 30%,transparent 70%,#5b4bff)}
