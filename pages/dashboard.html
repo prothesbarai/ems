@@ -22,16 +22,27 @@ function inRange(t) {
   x.setDate(x.getDate() - (x.getDay() + 1) % 7); // the week starts on Saturday
   return dayKey(t.createdAt) >= dayKey(x);
 }
-/* employees list + yearly completion graph */
+/* yearly completion graph: share of this year's tasks that are done, per person */
+function graphBlock(ppl, year) {
+  const rows = ppl.map(u => {
+    const m = tasks.filter(x => x.assignee === u.email && new Date(x.createdAt).getFullYear() === year), n = m.filter(x => x.status === 'Done').length;
+    return { u: u, all: m.length, done: n, p: m.length ? Math.round(n * 100 / m.length) : 0 };
+  });
+  const all = rows.reduce((s, r) => s + r.all, 0), done = rows.reduce((s, r) => s + r.done, 0), top = rows.filter(r => r.all).sort((a, b) => b.p - a.p || b.done - a.done)[0];
+  const kpi = (v, l) => '<div><b>' + v + '</b><span>' + l + '</span></div>';
+  return '<section><h3>Performance graph</h3><div class="box graph"><div class="ghead"><div class="gt">Task completion ' + year + '</div><div class="kpi">' +
+    kpi((all ? Math.round(done * 100 / all) : 0) + '%', 'Team') + kpi(done + '/' + all, 'Done') + kpi(top ? esc(top.u.name.split(' ')[0]) : '-', 'Top') + '</div></div>' +
+    '<div class="plot"><div class="yax"><span>100</span><span>50</span><span>0</span></div><div class="bars">' + rows.map(r =>
+      '<a class="col ' + (!r.all ? 'none' : r.p >= 80 ? 'hi' : r.p >= 50 ? 'mid' : 'lo') + '" href="tasks.html?u=' + encodeURIComponent(r.u.email) + '" title="' + esc(r.u.name) + ': ' + r.done + ' of ' + r.all + ' tasks done" data-v="' + (r.all ? r.p : '-') + '"><i><s style="--p:' + r.p + '%"><em>' + (r.all ? r.p : '-') + '</em></s></i><span>' + esc(r.u.name.split(' ')[0]) + '</span></a>').join('') +
+    '</div></div><div class="key"><span class="hi">80% or more</span><span class="mid">50 to 79%</span><span class="lo">Below 50%</span></div></div></section>';
+}
+/* employees list + graph */
 function teamBlock() {
   const ppl = users.filter(u => u.active), year = new Date().getFullYear();
   if (!can('dash_team') || ppl.length < 2) return '';
   let h = '<div class="dx"><section><h3>Employees</h3><div class="emps">' + ppl.map(u => '<div class="box emp">' + av(u.name) + '<a href="tasks.html?u=' + encodeURIComponent(u.email) + '"><b>' + esc(u.name) + '</b><span class="mu">' + esc(u.designation || u.role) + '</span><span class="on">Active</span></a>' +
     (isSA() ? '<a class="gear" href="team.html" title="Manage employees" aria-label="Manage employees">&#9881;</a>' : '') + '</div>').join('') + '</div></section>';
-  if (can('tasks_view_all')) h += '<section><h3>Performance graph</h3><div class="box graph"><div class="gt">Task completion in ' + year + ' (%)</div><div class="bars">' + ppl.map(u => {
-    const m = tasks.filter(x => x.assignee === u.email && new Date(x.createdAt).getFullYear() === year), n = m.filter(x => x.status === 'Done').length, p = m.length ? Math.round(n * 100 / m.length) : 0;
-    return '<a class="col" href="tasks.html?u=' + encodeURIComponent(u.email) + '" title="' + esc(u.name) + ': ' + n + ' of ' + m.length + ' tasks done"><em>' + p + '</em><i><s style="--p:' + p + '%"></s></i><span>' + esc(u.name) + '</span></a>';
-  }).join('') + '</div></div></section>';
+  if (can('tasks_view_all')) h += graphBlock(ppl, year);
   return h + '</div>';
 }
 /* running, paused and pending tasks with the same buttons as the Tasks page */
@@ -76,12 +87,13 @@ boot('dashboard', async () => {
     (can('dash_rating') ? '<div class="stat"><b' + (a ? ' data-n="' + a.toFixed(1) + '" data-d="1"' : '') + '>' + (a ? a.toFixed(1) : '-') + '</b><span>Average rating</span></div>' : '') + '</div>';
   h += teamBlock() + taskBlocks();
   if (can('dash_reports') && (can('reports_write') || mine.length)) {
-    h += '<div class="bar"><h3 style="margin:0">My work reports</h3>' + (can('reports_write') ? '<a class="btn p" href="report-edit.html">Write report</a>' : '') + '</div>';
+    h += '<section class="rsec"><div class="rhead"><i class="ric">' + ico('doc') + '</i><div><h3>My work reports</h3><p>' + (mine.length ? mine.length + ' submitted, latest on ' + esc(String(mine[0].createdAt).slice(0, 10)) : 'Share what you have completed') + '</p></div>' + (can('reports_write') ? '<a class="btn rbtn" href="report-edit.html"><b>+</b> Write report</a>' : '') + '</div>';
     h += mine.length ? '<div class="box" style="margin-bottom:24px"><table><tr><th>Report</th><th>Period</th><th>Submitted</th><th></th></tr>' + mine.map(r =>
       '<tr><td><b>' + esc(r.title) + '</b></td><td>' + esc(r.periodStart || '-') + ' to ' + esc(r.periodEnd || '-') + '</td><td>' + esc(String(r.createdAt).slice(0, 10)) + '</td><td style="white-space:nowrap;text-align:right">' +
       '<a class="btn s" href="report.html?id=' + r.id + '">View</a>' + (can('reports_pdf') ? ' <a class="btn s" href="report.html?id=' + r.id + '&dl=1">PDF</a>' : '') +
       (can('reports_write') ? ' <a class="btn s" href="report-edit.html?id=' + r.id + '">Edit</a> <button class="s d" onclick="delReport(\'' + r.id + '\')">Delete</button>' : '') + '</td></tr>').join('') + '</table></div>'
       : '<div class="box empty" style="margin-bottom:24px">No reports yet. Every 6 months or 1 year, write a short summary of your work here.</div>';
+    h += '</section>';
   }
   const got = reports.filter(r => r.email !== me.email).sort((x, y) => (x.createdAt < y.createdAt ? 1 : -1));
   if (got.length) h += '<h3>Reports shared with me</h3><div class="box" style="margin-bottom:24px"><table><tr><th>From</th><th>Report</th><th>Submitted to</th><th>Submitted</th><th></th></tr>' + got.map(r =>
