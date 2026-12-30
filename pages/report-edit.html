@@ -79,8 +79,26 @@ function draw() {
     '<div class="box" style="padding:4px 18px 16px;margin-bottom:16px;overflow:visible"><div class="row"><div><label>Submit to</label><select id="p0" data-people><option value="">Select person</option>' + PEOPLE.map(u => '<option value="' + u.id + '"' + (u.id === Number(S.toId) ? ' selected' : '') + '>' + esc(u.name) + ' (' + esc(u.designation || u.role) + ')</option>').join('') + '</select></div></div>' +
     '<div class="row"><div style="flex:1.4"><label>Report type</label>' + typeSelect() + '</div><div><label>From</label><input id="p2" type="date" value="' + esc(S.periodStart) + '"></div><div><label>To</label><input id="p3" type="date" value="' + esc(S.periodEnd) + '"></div></div></div>' +
     TB + '<div class="paper dcs" id="paper"></div>';
-  E = new TT.Editor({ element: $('#paper'), extensions: makeExts(), content: S.html, onUpdate: touch, onSelectionUpdate: sync, onTransaction: sync });
-  wire(); sync();
+  E = new TT.Editor({ element: $('#paper'), extensions: makeExts(), content: S.html, onUpdate: () => { tidyInfo(); touch(); }, onSelectionUpdate: sync, onTransaction: sync });
+  wire(); tidyInfo(); sync();
+}
+/* info box values always start right after the label: no leading spaces, no right/centre align */
+function tidyInfo() {
+  const fix = [];
+  E.state.doc.descendants((node, pos) => {
+    if (node.type.name !== 'table' || node.attrs.variant !== 'info') return true;
+    node.descendants((p, at) => {
+      if (p.type.name !== 'paragraph') return true;
+      const lead = (p.textContent.match(/^\s+/) || [''])[0].length, align = p.attrs.textAlign;
+      if (lead || (align && align !== 'left')) fix.push({ pos: pos + 1 + at, lead: lead, attrs: p.attrs });
+      return false;
+    });
+    return false;
+  });
+  if (!fix.length) return;
+  const tr = E.state.tr;
+  fix.reverse().forEach(f => { if (f.lead) tr.delete(f.pos + 1, f.pos + 1 + f.lead); tr.setNodeMarkup(f.pos, null, Object.assign({}, f.attrs, { textAlign: 'left' })); });
+  E.view.dispatch(tr.setMeta('addToHistory', false));
 }
 function sync() {
   if (!E) return;

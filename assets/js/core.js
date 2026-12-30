@@ -478,6 +478,11 @@ function fitInfo(root) {
   root.querySelectorAll('table.info').forEach(t => {
     const cells = t.querySelectorAll('td, td p'), room = t.parentElement.clientWidth;
     let size = 12.5;
+    t.querySelectorAll('td p').forEach(p => { // >>> old reports: remove leading spaces and right/centre align
+      p.style.textAlign = '';
+      const first = document.createTreeWalker(p, NodeFilter.SHOW_TEXT).nextNode();
+      if (first) first.nodeValue = first.nodeValue.replace(/^\s+/, '');
+    });
     cells.forEach(c => { c.style.fontSize = ''; c.style.whiteSpace = ''; });
     while (t.offsetWidth > room + 1 && size > 9) { size -= 0.5; cells.forEach(c => c.style.fontSize = size + 'px'); }
     if (t.offsetWidth > room + 1) cells.forEach(c => c.style.whiteSpace = 'normal'); // >>> very long: wrap, never cut
