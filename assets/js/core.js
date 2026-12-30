@@ -56,7 +56,7 @@ addEventListener('storage', e => { if (e.key === 'bb:tk' && !e.newValue && tok) 
 
 /* ---- data cache: the last complete state from the server, kept in the browser and refreshed by version ---- */
 const LISTS = ['users', 'tasks', 'reviews', 'reports', 'reviewable', 'roles', 'projects', 'projectList', 'codes', 'attendance', 'attCfg'];
-const READ_ONLY = ['login', 'init', 'attMonth', 'leaveData', 'holidayList'];
+const READ_ONLY = ['login', 'init', 'attMonth', 'leaveData', 'holidayList', 'reportPeople'];
 let DB = { me: null };
 const PAGE_SIZE = 30;
 const bustT = () => Number(store.get('bust') || 0);
@@ -164,7 +164,7 @@ function apply(r) {
   const n = me.role === 'Super Admin' ? pvRole() : '';
   if (n) { // preview: narrow the data to what that role would see
     const pr = roles.find(r => r.name === n), P = k => pr.perms.indexOf(k) > -1, rk = x => (roles.find(r => r.name === x) || { rank: 0 }).rank;
-    tasks = tasks.filter(x => P('tasks_view_all') || x.assignee === me.email); reviews = reviews.filter(x => P('reviews_view_all') || x.assignee === me.email); reports = reports.filter(x => P('reports_view_all') || x.email === me.email);
+    tasks = tasks.filter(x => P('tasks_view_all') || x.assignee === me.email); reviews = reviews.filter(x => P('reviews_view_all') || x.assignee === me.email); reports = reports.filter(x => P('reports_view_all') || x.email === me.email || x.toId === me.id || (x.viewerIds || []).indexOf(me.id) > -1);
     projectList = projectList.filter(p => P('projects_view_all') || !p.members.length || p.members.indexOf(me.email) > -1); projects = projectList.filter(p => p.active).map(p => p.name);
     att = att.filter(x => x.email === '*' || P('att_view_all') || x.email === me.email);
     codes = codes.filter(c => P(c.kind === 'qr' ? 'tab_qr' : 'tab_barcodes') && (P(c.kind === 'qr' ? 'qr_view_all' : 'barcode_view_all') || c.createdBy === me.email));

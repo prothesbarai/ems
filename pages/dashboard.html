@@ -49,6 +49,9 @@ boot('dashboard', async () => {
       (can('reports_write') ? ' <a class="btn s" href="report-edit.html?id=' + r.id + '">Edit</a> <button class="s d" onclick="delReport(\'' + r.id + '\')">Delete</button>' : '') + '</td></tr>').join('') + '</table></div>'
       : '<div class="box empty" style="margin-bottom:24px">No reports yet. Every 6 months or 1 year, write a short summary of your work here.</div>';
   }
+  const got = reports.filter(r => r.email !== me.email).sort((x, y) => (x.createdAt < y.createdAt ? 1 : -1));
+  if (got.length) h += '<h3>Reports shared with me</h3><div class="box" style="margin-bottom:24px"><table><tr><th>From</th><th>Report</th><th>Submitted to</th><th>Submitted</th><th></th></tr>' + got.map(r =>
+    '<tr><td>' + who(r.name) + '</td><td><b>' + esc(r.title) + '</b></td><td>' + esc(r.toName || '-') + '</td><td>' + esc(String(r.createdAt).slice(0, 10)) + '</td><td style="white-space:nowrap;text-align:right"><a class="btn s" href="report.html?id=' + r.id + '">View</a>' + (can('reports_pdf') ? ' <a class="btn s" href="report.html?id=' + r.id + '&dl=1">PDF</a>' : '') + '</td></tr>').join('') + '</table></div>';
   if (can('dash_team')) {
     const ppl = users.filter(u => u.active && (all || u.email === me.email)), rt = can('team_ratings') || true;
     h += '<h3>' + (all ? 'Team overview' : 'My summary') + '</h3><div class="box"><table><tr><th>Name</th><th>Role</th><th>Team</th><th>Tasks</th><th>Done</th><th>Rating</th></tr>' +

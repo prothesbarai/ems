@@ -151,7 +151,7 @@ async function apiWrite(action, p, get) {
       { assigneeId: await userId(p.assignee), rating: Number(p.rating) }));
     case 'delReview': return get('reviews/delete', pick('id'));
 
-    case 'saveReport': return get('reports/save', pick('id', 'title', 'periodStart', 'periodEnd', 'body'));
+    case 'saveReport': return get('reports/save', pick('id', 'title', 'periodStart', 'periodEnd', 'body', 'toId'));
     case 'delReport': return get('reports/delete', pick('id'));
 
     case 'saveRole': return get('roles/save', Object.assign(pick('name', 'description'), {
@@ -179,6 +179,8 @@ async function apiMore(action, p, get) {
   const send = async (path, body) => { await get(path, body); return { ok: 1 }; };
 
   switch (action) {
+    case 'reportPeople': return { people: await get('reports/people') };
+    case 'reportShare': return send('reports/share', pick('id', 'userIds'));
     case 'attIn': return send('attendance/in');
     case 'attOut': return send('attendance/out');
     case 'attLunch': return send('attendance/lunch-' + p.op);

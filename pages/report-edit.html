@@ -15,7 +15,7 @@
 window.NEED = 'reports_write';
 const TITLES = ['Probation Period Work Summary', '6 Month Work Summary', '1 Year Work Summary'];
 const qid = new URLSearchParams(location.search).get('id'), DK = 'draft3_' + (qid || 'new');
-let S = null, E = null, inited = false, dirty = false;
+let PEOPLE = [], S = null, E = null, inited = false, dirty = false;
 
 const ico2 = d => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">' + d + '</svg>';
 const AL = { left: '<path d="M4 6h16M4 12h10M4 18h14"/>', center: '<path d="M4 6h16M7 12h10M5 18h14"/>', right: '<path d="M4 6h16M10 12h10M6 18h14"/>', justify: '<path d="M4 6h16M4 12h16M4 18h16"/>' };
@@ -58,7 +58,7 @@ function loadHTML(r) { // turn a stored report into editor content
   if (isFullDoc(r.body)) { const d = document.createElement('div'); d.innerHTML = safeHTML(r.body); const w = d.querySelector('.rdoc'); return w ? w.innerHTML : d.innerHTML; }
   return '<h1>' + esc(r.title) + '</h1><hr class="thick">' + infoTable(me) + legacyFix(bodyHTML(r.body));
 }
-function touch() { dirty = true; try { localStorage.setItem(DK, JSON.stringify({ title: S.title, periodStart: S.periodStart, periodEnd: S.periodEnd, html: E.getHTML() })); } catch (e) {} }
+function touch() { dirty = true; try { localStorage.setItem(DK, JSON.stringify({ toId: S.toId, title: S.title, periodStart: S.periodStart, periodEnd: S.periodEnd, html: E.getHTML() })); } catch (e) {} }
 function retitle(oldT, newT) {
   let done = false;
   E.state.doc.descendants((n, pos) => { if (done) return false; if (n.type.name === 'heading' && n.attrs.level === 1) { done = true; if (n.textContent === oldT) E.chain().command(({ tr }) => { tr.insertText(newT, pos + 1, pos + 1 + n.content.size); return true; }).run(); return false; } });
@@ -69,7 +69,8 @@ function draw() {
   if (typeof TT === 'undefined') { $('#main').innerHTML = '<div class="box empty">The editor files could not load. Check that assets/vendor/tiptap.js was uploaded.</div>'; return; }
   const opts = TITLES.indexOf(S.title) > -1 ? TITLES : [S.title].concat(TITLES);
   $('#main').innerHTML = '<div class="bar"><h2>' + (qid ? 'Edit report' : 'Write report') + '</h2><div><button id="ads">Add section</button><button id="imp">Import text</button><button id="adn">Add my completed tasks</button><button id="cx">Cancel</button><button class="p" id="sv">Submit report</button></div></div>' +
-    '<div class="box" style="padding:4px 18px 16px;margin-bottom:16px;overflow:visible"><div class="row"><div style="flex:1.4"><label>Report type</label>' + sel('p1', opts, S.title) + '</div><div><label>From</label><input id="p2" type="date" value="' + esc(S.periodStart) + '"></div><div><label>To</label><input id="p3" type="date" value="' + esc(S.periodEnd) + '"></div></div></div>' +
+    '<div class="box" style="padding:4px 18px 16px;margin-bottom:16px;overflow:visible"><div class="row"><div><label>Submit to</label><select id="p0" data-people><option value="">Select person</option>' + PEOPLE.map(u => '<option value="' + u.id + '"' + (u.id === Number(S.toId) ? ' selected' : '') + '>' + esc(u.name) + ' (' + esc(u.designation || u.role) + ')</option>').join('') + '</select></div></div>' +
+    '<div class="row"><div style="flex:1.4"><label>Report type</label>' + sel('p1', opts, S.title) + '</div><div><label>From</label><input id="p2" type="date" value="' + esc(S.periodStart) + '"></div><div><label>To</label><input id="p3" type="date" value="' + esc(S.periodEnd) + '"></div></div></div>' +
     TB + '<div class="paper dcs" id="paper"></div>';
   E = new TT.Editor({ element: $('#paper'), extensions: makeExts(), content: S.html, onUpdate: touch, onSelectionUpdate: sync, onTransaction: sync });
   wire(); sync();
@@ -106,6 +107,7 @@ function wire() {
   $('#sBar').onchange = e => E.chain().focus().updateAttributes('bar', { tone: e.target.value }).run(); $('#sBox').onchange = e => E.chain().focus().updateAttributes('rbox', { tone: e.target.value }).run();
   $('#sTab').onchange = e => E.chain().focus().updateAttributes('table', { variant: e.target.value }).run();
   $('#p1').oninput = e => { const old = S.title; S.title = e.target.value; autoDates(); $('#p2').value = S.periodStart; $('#p3').value = S.periodEnd; retitle(old, S.title); touch(); };
+  $('#p0').onchange = e => { S.toId = Number(e.target.value); touch(); };
   $('#p2').oninput = e => { S.periodStart = e.target.value; touch(); }; $('#p3').oninput = e => { S.periodEnd = e.target.value; touch(); };
   $('#ads').onclick = () => { const at = E.state.doc.content.size; atEnd('<div class="rbar" data-tone="black">Section heading</div><ol><li><p>Item</p></li></ol>'); E.chain().focus().setTextSelection({ from: at + 1, to: at + 1 + 'Section heading'.length }).run(); };
   $('#adn').onclick = addDone; $('#imp').onclick = importForm; $('#sv').onclick = submitReport;
@@ -135,9 +137,10 @@ async function submitReport() {
   if (!E.getText().trim()) { toast('Write your summary first.', 'err'); return; }
   if (!S.periodStart || !S.periodEnd) { toast('Choose the From and To dates.', 'err'); return; }
   const body = safeHTML('<div class="rdoc">' + E.getHTML() + '</div>'); if (body.length > 40000) { toast('This report is too long. Please shorten it.', 'err'); return; }
+  if (!S.toId) { toast('Choose who will receive this report.', 'err'); return; }
   const back = busy($('#sv'), 'Submitting...');
   try {
-    await call('saveReport', { id: qid, title: S.title, periodStart: S.periodStart, periodEnd: S.periodEnd, body: body });
+    await call('saveReport', { id: qid, toId: Number(S.toId), title: S.title, periodStart: S.periodStart, periodEnd: S.periodEnd, body: body });
     try { localStorage.removeItem(DK); sessionStorage.setItem('flash', qid ? 'Report updated' : 'Report submitted'); } catch (e) {}
     location.href = 'dashboard.html';
   } catch (e) { back(); toast(e.message, 'err'); }
@@ -148,7 +151,8 @@ boot('dashboard', async () => {
   const r = qid ? reports.find(x => x.id === qid && x.email === me.email) : null;
   if (qid && !r) { $('#main').innerHTML = '<div class="box empty">Report not found, or it is still loading.</div>'; return; }
   inited = true;
-  S = r ? { title: r.title, periodStart: r.periodStart, periodEnd: r.periodEnd, html: loadHTML(r) } : { title: TITLES[1], periodStart: '', periodEnd: '', html: '' };
+  try { PEOPLE = (await call('reportPeople')).people; } catch (x) { toast(x.message, 'err'); }
+  S = r ? { toId: r.toId, title: r.title, periodStart: r.periodStart, periodEnd: r.periodEnd, html: loadHTML(r) } : { toId: 0, title: TITLES[1], periodStart: '', periodEnd: '', html: '' };
   if (!r) { autoDates(); S.html = tpl(S.title); }
   try { const d = JSON.parse(localStorage.getItem(DK) || 'null'); if (d && d.html) { S = d; dirty = true; setTimeout(() => toast('Your unsaved draft was restored'), 400); } } catch (e) {}
   draw();
