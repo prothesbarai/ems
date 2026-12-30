@@ -402,6 +402,103 @@ function parseLoose(t) {
   return secs.filter(s => s.items.length);
 }
 
+/* ---- Markdown -> report HTML (headings, lists, tables, quote, code, bold, italic, link) ---- */
+function mdInline(t) {
+  const keep = [], hold = h => '\u0001' + (keep.push(h) - 1) + '\u0001';
+  let s = String(t).replace(/`([^`]+)`/g, (m, c) => hold('<code>' + esc(c) + '</code>'))
+    .replace(/\\([\\`*_{}\[\]()#+\-.!|~>])/g, (m, c) => hold(esc(c)))
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1') // >>> images are not supported: keep the text
+    .replace(/\[([^\]]+)\]\(\s*((?:https?:\/\/|mailto:)[^\s)]+)[^)]*\)/g, (m, label, url) => hold('<a href="' + esc(url) + '">' + mdInline(label) + '</a>'));
+  s = esc(s).replace(/(\*\*|__)(?=\S)([\s\S]*?\S)\1/g, '<strong>$2</strong>')
+    .replace(/(^|[^\w*])\*(?=\S)([^*]*?[^\s*])\*(?!\w)/g, '$1<em>$2</em>')
+    .replace(/(^|[^\w])_(?=\S)([^_]*?[^\s_])_(?!\w)/g, '$1<em>$2</em>')
+    .replace(/~~(?=\S)([\s\S]*?\S)~~/g, '<s>$1</s>');
+  return s.replace(/\u0001(\d+)\u0001/g, (m, i) => keep[+i]);
+}
+function mdHTML(text) {
+  const L = String(text || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n');
+  const LI = /^( *)([-*+\u2022]|\d+[.)])\s+(.*)$/, HR = /^ {0,3}([-*_])( *\1){2,} *$/;
+  const cells = l => l.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(c => c.trim());
+  const isSep = l => /^[\s|:-]+$/.test(l || '') && l.indexOf('-') > -1 && l.indexOf('|') > -1;
+  const starts = i => /^\s*(#{1,6}\s|```|~~~|>)/.test(L[i]) || LI.test(L[i]) || HR.test(L[i]) || (L[i].indexOf('|') > -1 && isSep(L[i + 1]));
+  let i = 0, out = '';
+  const list = () => {
+    const first = LI.exec(L[i]), indent = first[1].length, ordered = /\d/.test(first[2]), items = [];
+    while (i < L.length) {
+      if (!L[i].trim()) { const n = LI.exec(L[i + 1] || ''); if (n && n[1].length >= indent) { i++; continue; } break; }
+      const m = LI.exec(L[i]);
+      if (m && m[1].length > indent + 1 && items.length) { items[items.length - 1].sub += list(); continue; }
+      if (m) {
+        if (m[1].length < indent || /\d/.test(m[2]) !== ordered) break;
+        items.push({ text: m[3].replace(/^\[ \]\s*/, '\u2610 ').replace(/^\[[xX]\]\s*/, '\u2611 '), sub: '' }); i++; continue;
+      }
+      if (starts(i) || !/^\s/.test(L[i])) break;
+      items[items.length - 1].text += ' ' + L[i++].trim();
+    }
+    const tag = ordered ? 'ol' : 'ul';
+    return '<' + tag + '>' + items.map(x => '<li><p>' + mdInline(x.text) + '</p>' + x.sub + '</li>').join('') + '</' + tag + '>';
+  };
+  while (i < L.length) {
+    const l = L[i];
+    let m;
+    if (!l.trim()) { i++; continue; }
+    if ((m = /^\s*(```|~~~)/.exec(l))) {
+      const code = []; i++;
+      while (i < L.length && L[i].trim().indexOf(m[1]) !== 0) code.push(L[i++]);
+      i++; out += '<pre><code>' + esc(code.join('\n')) + '</code></pre>';
+    } else if ((m = /^\s*(#{1,6})\s+(.*?)\s*#*\s*$/.exec(l))) {
+      const n = m[1].length; i++;
+      out += n === 2 ? '<div class="rbar" data-tone="black">' + mdInline(m[2].replace(/\*\*|__/g, '')) + '</div>' : n === 1 ? '<h2>' + mdInline(m[2]) + '</h2>' : '<h3>' + mdInline(m[2]) + '</h3>';
+    } else if (l.indexOf('|') > -1 && isSep(L[i + 1])) {
+      const row = (c, tag) => '<tr>' + c.map(x => '<' + tag + '><p>' + mdInline(x.replace(/\\\|/g, '|')) + '</p></' + tag + '>').join('') + '</tr>';
+      const head = cells(l); let body = ''; i += 2;
+      while (i < L.length && L[i].indexOf('|') > -1) { const c = cells(L[i++]); body += row(head.map((h, k) => c[k] || ''), 'td'); }
+      out += '<table><tbody>' + row(head, 'th') + body + '</tbody></table>';
+    } else if (HR.test(l)) { i++; out += '<hr class="thin">'; }
+    else if (/^\s*>/.test(l)) {
+      const q = []; while (i < L.length && /^\s*>/.test(L[i])) q.push(L[i++].replace(/^\s*>\s?/, ''));
+      out += '<blockquote>' + mdHTML(q.join('\n')) + '</blockquote>';
+    } else if (LI.test(l)) out += list();
+    else {
+      const p = [l]; i++;
+      while (i < L.length && L[i].trim() && !starts(i)) p.push(L[i++]);
+      out += '<p>' + p.map(x => mdInline(x.trim())).join('<br>') + '</p>';
+    }
+  }
+  return out;
+}
+/* pasted text: real Markdown goes to the Markdown reader, a list copied from a PDF keeps the old heading + number rule */
+function importHTML(text, isMd) {
+  const md = isMd || /^\s*(#{1,6}\s|```|>\s)|\*\*[^*\n]+\*\*|\]\((https?:|mailto:)|^\s*\|?\s*:?-{3,}:?\s*\|/m.test(text);
+  if (!md) { const secs = parseLoose(text); if (secs.length) return secsHTML(secs); }
+  return mdHTML(text);
+}
+/* info box: long values stay on one line, the text gets smaller until the box fits the page */
+function fitInfo(root) {
+  root.querySelectorAll('table.info').forEach(t => {
+    const cells = t.querySelectorAll('td, td p'), room = t.parentElement.clientWidth;
+    let size = 12.5;
+    cells.forEach(c => { c.style.fontSize = ''; c.style.whiteSpace = ''; });
+    while (t.offsetWidth > room + 1 && size > 9) { size -= 0.5; cells.forEach(c => c.style.fontSize = size + 'px'); }
+    if (t.offsetWidth > room + 1) cells.forEach(c => c.style.whiteSpace = 'normal'); // >>> very long: wrap, never cut
+  });
+}
+/* a copy of the report made only for the PDF: fixed A4 text width, headings stay with what follows them */
+function pdfCopy(doc) {
+  const el = doc.cloneNode(true);
+  el.removeAttribute('id'); el.className = 'dcs pdf';
+  el.querySelectorAll('.rbar, h2, h3').forEach(h => {
+    const next = h.nextElementSibling;
+    if (!next || h.closest('.keep')) return;
+    const keep = document.createElement('div'); keep.className = 'keep';
+    h.parentNode.insertBefore(keep, h); keep.appendChild(h);
+    if (/^(OL|UL)$/.test(next.tagName) && next.children.length > 1) {
+      const top = next.cloneNode(false); top.appendChild(next.firstElementChild); keep.appendChild(top);
+      if (next.tagName === 'OL') next.setAttribute('start', String((Number(next.getAttribute('start')) || 1) + 1));
+    } else if (!next.matches('.rbar, h2, h3')) keep.appendChild(next);
+  });
+  return el;
+}
 /* ---- rich text: stored as HTML, always sanitised before it is shown ---- */
 function safeHTML(h) {
   if (typeof DOMPurify === 'undefined') return esc(h);

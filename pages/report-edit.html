@@ -14,6 +14,14 @@
 <script>
 window.NEED = 'reports_write';
 const TITLES = ['Probation Period Work Summary', '6 Month Work Summary', '1 Year Work Summary'];
+const CUSTOM = 'Work Summary (';
+const nice = d => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return m ? Number(m[3]) + ' ' + MON[m[2] - 1].slice(0, 3) + ' ' + m[1] : ''; };
+const customTitle = () => CUSTOM + (nice(S.periodStart) || 'start date') + ' to ' + (nice(S.periodEnd) || 'end date') + ')';
+const isCustom = t => String(t).indexOf(CUSTOM) === 0;
+const typeSelect = () => { const list = TITLES.indexOf(S.title) > -1 || isCustom(S.title) ? TITLES : [S.title].concat(TITLES);
+  return '<select id="p1">' + list.map(t => '<option' + (t === S.title ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '<option value="custom"' + (isCustom(S.title) ? ' selected' : '') + '>' + esc(isCustom(S.title) ? S.title : 'Any dates (choose From and To)') + '</option></select>'; };
+/* custom report: the title follows the two dates */
+function syncCustom() { if (!isCustom(S.title)) return; const old = S.title; S.title = customTitle(); const o = $('#p1').options[$('#p1').selectedIndex]; o.textContent = S.title; retitle(old, S.title); }
 const qid = new URLSearchParams(location.search).get('id'), DK = 'draft3_' + (qid || 'new');
 let PEOPLE = [], S = null, E = null, inited = false, dirty = false;
 
@@ -67,10 +75,9 @@ const atEnd = html => E.chain().insertContentAt(E.state.doc.content.size, html).
 
 function draw() {
   if (typeof TT === 'undefined') { $('#main').innerHTML = '<div class="box empty">The editor files could not load. Check that assets/vendor/tiptap.js was uploaded.</div>'; return; }
-  const opts = TITLES.indexOf(S.title) > -1 ? TITLES : [S.title].concat(TITLES);
   $('#main').innerHTML = '<div class="bar"><h2>' + (qid ? 'Edit report' : 'Write report') + '</h2><div><button id="ads">Add section</button><button id="imp">Import text</button><button id="adn">Add my completed tasks</button><button id="cx">Cancel</button><button class="p" id="sv">Submit report</button></div></div>' +
     '<div class="box" style="padding:4px 18px 16px;margin-bottom:16px;overflow:visible"><div class="row"><div><label>Submit to</label><select id="p0" data-people><option value="">Select person</option>' + PEOPLE.map(u => '<option value="' + u.id + '"' + (u.id === Number(S.toId) ? ' selected' : '') + '>' + esc(u.name) + ' (' + esc(u.designation || u.role) + ')</option>').join('') + '</select></div></div>' +
-    '<div class="row"><div style="flex:1.4"><label>Report type</label>' + sel('p1', opts, S.title) + '</div><div><label>From</label><input id="p2" type="date" value="' + esc(S.periodStart) + '"></div><div><label>To</label><input id="p3" type="date" value="' + esc(S.periodEnd) + '"></div></div></div>' +
+    '<div class="row"><div style="flex:1.4"><label>Report type</label>' + typeSelect() + '</div><div><label>From</label><input id="p2" type="date" value="' + esc(S.periodStart) + '"></div><div><label>To</label><input id="p3" type="date" value="' + esc(S.periodEnd) + '"></div></div></div>' +
     TB + '<div class="paper dcs" id="paper"></div>';
   E = new TT.Editor({ element: $('#paper'), extensions: makeExts(), content: S.html, onUpdate: touch, onSelectionUpdate: sync, onTransaction: sync });
   wire(); sync();
@@ -106,9 +113,14 @@ function wire() {
   $('#cCell').oninput = e => E.chain().focus().setCellAttribute('bg', e.target.value).run();
   $('#sBar').onchange = e => E.chain().focus().updateAttributes('bar', { tone: e.target.value }).run(); $('#sBox').onchange = e => E.chain().focus().updateAttributes('rbox', { tone: e.target.value }).run();
   $('#sTab').onchange = e => E.chain().focus().updateAttributes('table', { variant: e.target.value }).run();
-  $('#p1').oninput = e => { const old = S.title; S.title = e.target.value; autoDates(); $('#p2').value = S.periodStart; $('#p3').value = S.periodEnd; retitle(old, S.title); touch(); };
+  $('#p1').oninput = e => {
+    const old = S.title;
+    if (e.target.value === 'custom') { S.title = customTitle(); e.target.options[e.target.selectedIndex].textContent = S.title; }
+    else { S.title = e.target.value; autoDates(); $('#p2').value = S.periodStart; $('#p3').value = S.periodEnd; }
+    retitle(old, S.title); touch();
+  };
   $('#p0').onchange = e => { S.toId = Number(e.target.value); touch(); };
-  $('#p2').oninput = e => { S.periodStart = e.target.value; touch(); }; $('#p3').oninput = e => { S.periodEnd = e.target.value; touch(); };
+  $('#p2').oninput = e => { S.periodStart = e.target.value; syncCustom(); touch(); }; $('#p3').oninput = e => { S.periodEnd = e.target.value; syncCustom(); touch(); };
   $('#ads').onclick = () => { const at = E.state.doc.content.size; atEnd('<div class="rbar" data-tone="black">Section heading</div><ol><li><p>Item</p></li></ol>'); E.chain().focus().setTextSelection({ from: at + 1, to: at + 1 + 'Section heading'.length }).run(); };
   $('#adn').onclick = addDone; $('#imp').onclick = importForm; $('#sv').onclick = submitReport;
   $('#cx').onclick = async () => { if (dirty && !(await ask('Discard your changes?', 'Discard', true))) return; try { localStorage.removeItem(DK); } catch (e) {} location.href = 'dashboard.html'; };
@@ -126,12 +138,31 @@ function addDone() {
   atEnd(secsHTML([{ h: 'Completed tasks', items: l.map(x => x.title) }])); touch(); toast(l.length + ' completed task' + (l.length === 1 ? '' : 's') + ' added');
 }
 function importForm() {
-  modal('<h3>Import text</h3><p class="mu" style="margin:0 0 6px">Paste a list copied from a PDF or document. A line followed by "1." becomes a black section bar, numbered lines become a numbered list.</p><textarea id="im" style="min-height:220px"></textarea>' +
-    '<div class="end"><button onclick="closeM()">Cancel</button><button class="p" id="ok">Add to report</button></div>');
-  $('#ok').onclick = () => {
-    const r = parseLoose(val('im')); if (!r.length) { $('#me').textContent = 'Nothing to import. Use numbered lines like "1. Item" under a heading.'; return; }
-    atEnd(secsHTML(r)); closeM(); touch(); toast(r.length + ' section' + (r.length === 1 ? '' : 's') + ' imported');
+  let isMd = false;
+  modal('<h3>Import text or Markdown</h3><p class="mu" style="margin:0 0 6px">Choose a .md file, or paste text below. In Markdown, ## makes a black section bar. In a list copied from a PDF, the line before "1." becomes the section bar.</p>' +
+    '<label>Markdown or text file</label><input type="file" id="imf" accept=".md,.markdown,.txt,text/markdown,text/plain"><label>Content</label><textarea id="im" style="min-height:220px"></textarea>' +
+    '<div class="end"><button onclick="closeM()">Cancel</button><button class="p" id="ok">Add to report</button></div>', true);
+  $('#imf').onchange = async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.size > 200000) { $('#me').textContent = 'This file is too large. Use a file under 200 KB.'; return; }
+    $('#im').value = await file.text(); isMd = /\.(md|markdown)$/i.test(file.name); $('#me').textContent = '';
   };
+  $('#ok').onclick = () => {
+    if (!val('im').trim()) { $('#me').textContent = 'Choose a file or paste some text.'; return; }
+    const html = safeHTML(importHTML(val('im'), isMd));
+    if (!html.trim()) { $('#me').textContent = 'Nothing to import.'; return; }
+    dropSample(); atEnd(html); closeM(); touch(); toast('Added to the report');
+  };
+}
+/* the untouched example section of a new report is removed when real content is imported */
+function dropSample() {
+  let from = -1, to = -1, prev = null;
+  E.state.doc.forEach((n, pos) => {
+    if (prev && prev.n.type.name === 'bar' && prev.n.textContent === 'Section heading' && n.type.name === 'orderedList' && n.textContent === 'First item') { from = prev.pos; to = pos + n.nodeSize; }
+    prev = { n: n, pos: pos };
+  });
+  if (from > -1) E.chain().deleteRange({ from: from, to: to }).run();
 }
 async function submitReport() {
   if (!E.getText().trim()) { toast('Write your summary first.', 'err'); return; }

@@ -78,3 +78,17 @@ html table:not(.att) tbody tr:hover td{background:var(--hv)}
 html table.att thead th{color:#fff;background:var(--ink)}
 html .box,html .stats,html .qa a{border-radius:14px}
 html :focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+
+/* report page: same look in dark mode, nothing goes past the right edge */
+html .dcs th{color:#111;background:#efefef}
+html .dcs table:not(.att) tbody tr:hover td{background:transparent}
+html .dcs h1,html .dcs h2,html .dcs h3,html .dcs p,html .dcs li,html .dcs td,html .dcs th,html .dcs .rbar{overflow-wrap:anywhere}
+.dcs pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f4f6;padding:10px 12px;font-size:12px}
+.dcs table{max-width:100%}
+/* info box: labels never break, columns follow the text */
+html .dcs table.info{table-layout:auto!important;width:100%!important;min-width:0!important}
+.dcs table.info col{width:auto!important;min-width:0!important}
+html .dcs table.info td{width:auto;overflow-wrap:normal}
+html .dcs table.info td:nth-child(odd){width:1%;white-space:nowrap}
+html #doc table.info td:nth-child(even),html #doc table.info td:nth-child(even) p,html .dcs.pdf table.info td:nth-child(even),html .dcs.pdf table.info td:nth-child(even) p{white-space:nowrap}
+.dcs.pdf{width:688px;margin:0;padding:0;border:0;background:#fff}
