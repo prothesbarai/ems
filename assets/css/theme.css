@@ -92,3 +92,7 @@ html .dcs table.info td{width:auto;overflow-wrap:normal}
 html .dcs table.info td:nth-child(odd){width:1%;white-space:nowrap}
 html #doc table.info td:nth-child(even),html #doc table.info td:nth-child(even) p,html .dcs.pdf table.info td:nth-child(even),html .dcs.pdf table.info td:nth-child(even) p{white-space:nowrap}
 .dcs.pdf{width:688px;margin:0;padding:0;border:0;background:#fff}
+/* info box: right block sits at the right edge, with the same gap as the left side */
+html .dcs table.info td:nth-child(4){width:1%;white-space:nowrap}
+html .dcs table.info td:first-child{padding-left:12px}
+html .dcs table.info td:last-child{padding-right:12px}
