@@ -9,8 +9,41 @@
 <body>
 <script src="../assets/js/api.js"></script>
 <script src="../assets/js/core.js"></script>
+<script src="../assets/js/taskrow.js"></script>
 <script>
 window.NEED = 'tab_dashboard';
+let range = 'today';
+const RANGES = { today: 'Today', yesterday: 'Yesterday', week: 'This week' };
+const dayKey = v => { const x = new Date(v); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+function inRange(t) {
+  if (!t.createdAt) return false;
+  const x = new Date(); if (range === 'yesterday') x.setDate(x.getDate() - 1);
+  if (range !== 'week') return dayKey(t.createdAt) === dayKey(x);
+  x.setDate(x.getDate() - (x.getDay() + 1) % 7); // the week starts on Saturday
+  return dayKey(t.createdAt) >= dayKey(x);
+}
+/* employees list + yearly completion graph */
+function teamBlock() {
+  const ppl = users.filter(u => u.active), year = new Date().getFullYear();
+  if (!can('dash_team') || ppl.length < 2) return '';
+  let h = '<div class="dx"><section><h3>Employees</h3><div class="emps">' + ppl.map(u => '<div class="box emp">' + av(u.name) + '<a href="tasks.html?u=' + encodeURIComponent(u.email) + '"><b>' + esc(u.name) + '</b><span class="mu">' + esc(u.designation || u.role) + '</span><span class="on">Active</span></a>' +
+    (isSA() ? '<a class="gear" href="team.html" title="Manage employees" aria-label="Manage employees">&#9881;</a>' : '') + '</div>').join('') + '</div></section>';
+  if (can('tasks_view_all')) h += '<section><h3>Performance graph</h3><div class="box graph"><div class="gt">Task completion in ' + year + ' (%)</div><div class="bars">' + ppl.map(u => {
+    const m = tasks.filter(x => x.assignee === u.email && new Date(x.createdAt).getFullYear() === year), n = m.filter(x => x.status === 'Done').length, p = m.length ? Math.round(n * 100 / m.length) : 0;
+    return '<a class="col" href="tasks.html?u=' + encodeURIComponent(u.email) + '" title="' + esc(u.name) + ': ' + n + ' of ' + m.length + ' tasks done"><em>' + p + '</em><i><s style="--p:' + p + '%"></s></i><span>' + esc(u.name) + '</span></a>';
+  }).join('') + '</div></div></section>';
+  return h + '</div>';
+}
+/* running, paused and pending tasks with the same buttons as the Tasks page */
+function taskBlocks() {
+  if (!can('tab_tasks')) return '';
+  const newest = (a, b) => (a.createdAt < b.createdAt ? 1 : -1), list = l => '<div class="tl">' + l.map((x, i) => row(x, i + 1)).join('') + '</div>';
+  const run = tasks.filter(x => x.startedAt).sort(newest), paused = tasks.filter(x => !x.startedAt && x.status === 'In Progress').sort(newest);
+  const pend = tasks.filter(x => x.status !== 'Done' && inRange(x)).sort(newest);
+  return (run.length ? '<h3>Running task</h3>' + list(run) : '') + (paused.length ? '<h3>Paused task</h3>' + list(paused) : '') +
+    '<div class="rbtns"><h3>Assigned and pending tasks</h3>' + Object.keys(RANGES).map(k => '<button class="chip' + (range === k ? ' on' : '') + '" onclick="range=\'' + k + '\';redraw()">' + RANGES[k] + '</button>').join('') + '</div>' +
+    '<div class="mu" style="margin-bottom:10px">Date: ' + longDate() + '</div>' + (pend.length ? list(pend) : '<div class="box empty">No pending tasks for ' + RANGES[range].toLowerCase() + '.</div>');
+}
 /* Every block on this page is its own permission, so each role gets exactly the dashboard it was given. */
 boot('dashboard', async () => {
   const c = s => tasks.filter(x => x.status === s).length, all = can('tasks_view_all');
@@ -41,6 +74,7 @@ boot('dashboard', async () => {
   if (can('dash_stats')) st.push(['Total tasks', tasks.length], ['In progress', c('In Progress')], ['Done', done], ['Blocked', c('Blocked')], ['Overdue', over]);
   if (st.length || can('dash_rating')) h += '<div class="stats">' + st.map(x => '<div class="stat"><b data-n="' + x[1] + '">' + x[1] + '</b><span>' + x[0] + '</span></div>').join('') +
     (can('dash_rating') ? '<div class="stat"><b' + (a ? ' data-n="' + a.toFixed(1) + '" data-d="1"' : '') + '>' + (a ? a.toFixed(1) : '-') + '</b><span>Average rating</span></div>' : '') + '</div>';
+  h += teamBlock() + taskBlocks();
   if (can('dash_reports') && (can('reports_write') || mine.length)) {
     h += '<div class="bar"><h3 style="margin:0">My work reports</h3>' + (can('reports_write') ? '<a class="btn p" href="report-edit.html">Write report</a>' : '') + '</div>';
     h += mine.length ? '<div class="box" style="margin-bottom:24px"><table><tr><th>Report</th><th>Period</th><th>Submitted</th><th></th></tr>' + mine.map(r =>
@@ -59,7 +93,7 @@ boot('dashboard', async () => {
         return '<tr><td>' + who(u.name) + '</td><td>' + esc(u.role) + '</td><td>' + esc(u.team) + '</td><td>' + m.length + '</td><td>' + (m.length ? Math.round(d * 100 / m.length) + '%' : '-') + '</td><td>' + (r ? stars(r) + ' ' + r.toFixed(1) : '<span class="mu">no reviews</span>') + '</td></tr>'; }).join('') + '</table></div>';
   }
   if (!h) h = '<div class="box empty">Your dashboard has nothing switched on yet. Ask the Super Admin to give your role access.</div>';
-  $('#main').innerHTML = h; countUp();
+  $('#main').innerHTML = h; countUp(); startTick();
 });
 async function delReport(id) { if (await ask('Delete this report?', 'Delete', true)) act(() => call('delReport', { id: id }), 'Report deleted', () => { reports = reports.filter(x => x.id !== id); }); }
 </script></body></html>
