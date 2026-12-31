@@ -5,7 +5,39 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Delete data - Binary Box Engineers</title>
 <link rel="icon" href="../assets/images/favicon.svg" type="image/svg+xml"><link rel="icon" href="../assets/images/favicon-32.png" type="image/png" sizes="32x32"><link rel="icon" href="../assets/images/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="../assets/images/apple-touch-icon.png"><link rel="manifest" href="../assets/site.webmanifest"><meta name="theme-color" content="#0a0f1e">
-<link rel="stylesheet" href="../assets/css/style.css"><link rel="stylesheet" href="../assets/css/theme.css"><script src="../assets/js/theme.js"></script></head>
+<link rel="stylesheet" href="../assets/css/style.css"><link rel="stylesheet" href="../assets/css/theme.css"><script src="../assets/js/theme.js"></script><style>
+.vf{display:grid;place-items:center;min-height:calc(100vh - 80px);padding:12px 0}
+.vcard{width:100%;max-width:430px;box-sizing:border-box;padding:34px 30px 24px;text-align:center;color:#e8eaf6;border-radius:26px;border:1px solid rgba(255,255,255,.1);background:radial-gradient(120% 80% at 50% 0,#312e81 0,#14162b 55%,#0d0f1c 100%);box-shadow:0 30px 70px -20px rgba(30,27,75,.6);animation:vin .5s ease-out}
+.vicon{position:relative;width:74px;height:74px;margin:0 auto 18px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(135deg,#6366f1,#a855f7);box-shadow:0 0 34px rgba(139,92,246,.6)}
+.vicon svg{position:relative}
+.vicon span{position:absolute;inset:0;border-radius:50%;border:2px solid #8b5cf6;animation:vwave 2.4s ease-out infinite}.vicon span+span{animation-delay:1.2s}
+.vcard em{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.22em;color:#a5b4fc}
+html .vcard h2{margin:8px 0 6px;font-size:25px;color:#fff}
+.vcard p{margin:0 0 22px;font-size:14px;color:#b9bedb}
+.vbox{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:0}
+.vbox b{height:56px;display:grid;place-items:center;font-size:24px;color:#fff;border-radius:14px;border:1.5px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);transition:.2s}
+.vbox b.f{border-color:#818cf8;background:rgba(99,102,241,.22);transform:translateY(-2px)}
+.vbox:focus-within b.cur{border-color:#c4b5fd;box-shadow:0 0 0 4px rgba(139,92,246,.25)}
+.vbox:focus-within b.cur::after{content:"";width:2px;height:24px;background:#c4b5fd;animation:vblink 1s steps(2) infinite}
+html .vbox input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;font-size:16px;cursor:text}
+.vtime{display:flex;justify-content:center;align-items:center;gap:8px;margin:16px 0;font-size:13px;color:#b9bedb;font-variant-numeric:tabular-nums}
+.vtime svg{transform:rotate(-90deg);fill:none;stroke-width:4}.vtime circle{stroke:rgba(255,255,255,.14)}
+.vtime #arc{stroke:#a78bfa;stroke-dasharray:100;stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+html .vcard #un{width:100%;padding:14px;border:0;border-radius:14px;font-size:15px;font-weight:800;color:#fff;background:linear-gradient(135deg,#6366f1,#9333ea);box-shadow:0 12px 28px -10px #7c3aed;cursor:pointer}
+html .vcard #un:disabled{opacity:.45;box-shadow:none;cursor:default}
+.vnote{margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.1);font-size:12px;color:#fca5a5}
+.vcard.wait .vbox b{animation:vblink .9s ease-in-out infinite alternate}
+.vcard.ok .vbox b{border-color:#34d399;background:rgba(16,185,129,.25)}
+html .vcard.ok #un{opacity:1;background:linear-gradient(135deg,#059669,#10b981)}
+.vcard.bad{animation:vshake .4s}.vcard.bad .vbox b{border-color:#f87171;background:rgba(239,68,68,.2)}
+@keyframes vin{from{opacity:0;transform:translateY(18px) scale(.97)}}
+@keyframes vwave{from{transform:scale(1);opacity:.9}to{transform:scale(1.7);opacity:0}}
+@keyframes vblink{to{opacity:.35}}
+@keyframes vshake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+@media(max-width:420px){.vcard{padding:28px 16px 20px}.vbox{gap:5px}.vbox b{height:48px;font-size:20px;border-radius:11px}}
+@media(prefers-reduced-motion:reduce){.vcard,.vicon span,.vbox b,.vbox b::after{animation:none!important}}
+</style>
+</head>
 <body>
 <script src="../assets/js/api.js"></script>
 <script src="../assets/js/core.js"></script>
@@ -28,15 +60,7 @@ const person = () => users.find(u => u.id === WHO);
 boot('purge', async () => { draw(); if (WHO && Date.now() < OPEN_UNTIL) await loadCounts(); });
 function draw() {
   if (Date.now() >= OPEN_UNTIL) {
-    $('#main').innerHTML = '<div class="box pg-lock"><i>' + ico('shield') + '</i><h2>Verify it is you</h2><p class="mu">Data deleted here is removed from the database and cannot be brought back. Enter the 6 digit code from your Authenticator app.</p>' +
-      '<input id="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000"><button class="p" id="un">Unlock</button></div>';
-    const go = async () => {
-      const code = val('otp').trim();
-      if (!/^\d{6}$/.test(code)) { toast('Enter the 6 digit code.', 'err'); return; }
-      const back = busy($('#un'), 'Checking...');
-      try { await call('purgeUnlock', { code: code }); OPEN_UNTIL = Date.now() + 5 * 60000; draw(); if (WHO) loadCounts(); } catch (e) { back(); toast(e.message, 'err'); }
-    };
-    $('#un').onclick = go; $('#otp').onkeydown = e => { if (e.key === 'Enter') go(); };
+    lockScreen();
     return;
   }
   const u = person();
@@ -49,6 +73,45 @@ function draw() {
   $('#who').onchange = e => { WHO = Number(e.target.value); COUNTS = null; draw(); if (WHO) loadCounts(); };
   $('#fr').onchange = e => { FROM = e.target.value; if (WHO) loadCounts(); };
   $('#to').onchange = e => { TO = e.target.value; if (WHO) loadCounts(); };
+}
+/* verify screen: one real input under six boxes, so paste and autofill still work */
+let RING = null;
+function lockScreen() {
+  const shield = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.6-3.4 8-8 9-4.6-1-8-4.400-8-9V6z"/><rect x="9" y="11" width="6" height="5" rx="1"/><path d="M10.500 11V9.500a1.500 1.500 0 013 0V11"/></svg>';
+  $('#main').innerHTML = '<div class="vf"><div class="vcard"><div class="vicon"><span></span><span></span>' + shield + '</div><em>SECURE AREA</em><h2>Verify it’s you</h2><p>Enter the 6 digit code from your Authenticator app.</p>' +
+    '<label class="vbox" for="otp">' + '<b></b>'.repeat(6) + '<input id="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" aria-label="6 digit code"></label>' +
+    '<div class="vtime"><svg width="22" height="22" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle id="arc" cx="18" cy="18" r="15" pathLength="100"/></svg><span id="left"></span></div>' +
+    '<button id="un" disabled>Unlock</button><div class="vnote">Data deleted here is removed from the database and cannot be brought back.</div></div></div>';
+  const input = $('#otp'), boxes = document.querySelectorAll('.vbox b'), card = $('.vcard');
+  const paint = () => {
+    input.value = input.value.replace(/\D/g, '').slice(0, 6);
+    boxes.forEach((x, i) => { x.textContent = input.value[i] || ''; x.className = input.value[i] ? 'f' : i === input.value.length ? 'cur' : ''; });
+    $('#un').disabled = input.value.length !== 6;
+  };
+  let busyNow = false;
+  const go = async () => {
+    if (busyNow || input.value.length !== 6) return;
+    busyNow = true; card.classList.add('wait'); $('#un').textContent = 'Checking…';
+    try {
+      await call('purgeUnlock', { code: input.value });
+      card.classList.add('ok'); $('#un').textContent = 'Verified ✓';
+      setTimeout(() => { OPEN_UNTIL = Date.now() + 5 * 60000; draw(); if (WHO) loadCounts(); }, 700);
+    } catch (e) {
+      busyNow = false; card.classList.remove('wait'); card.classList.add('bad'); $('#un').textContent = 'Unlock'; toast(e.message, 'err');
+      setTimeout(() => { card.classList.remove('bad'); input.value = ''; paint(); input.focus(); }, 500);
+    }
+  };
+  input.oninput = () => { paint(); if (input.value.length === 6) go(); };
+  input.onkeydown = e => { if (e.key === 'Enter') go(); };
+  $('#un').onclick = go;
+  /* Authenticator codes change every 30 seconds */
+  const tick = () => {
+    if (!$('#arc')) { clearInterval(RING); return; }
+    const left = 30 - Math.floor(Date.now() / 1000) % 30;
+    $('#arc').style.strokeDashoffset = 100 - left * 100 / 30;
+    $('#left').textContent = 'New code in ' + left + 's';
+  };
+  clearInterval(RING); RING = setInterval(tick, 1000); tick(); paint(); input.focus();
 }
 async function loadCounts() {
   try { COUNTS = (await call('purgePreview', { userId: WHO, from: FROM, to: TO })).counts; } catch (e) { toast(e.message, 'err'); if (/Locked/.test(e.message)) { OPEN_UNTIL = 0; draw(); } return; }
