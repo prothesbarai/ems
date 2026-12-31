@@ -38,14 +38,42 @@ function graphBlock(ppl, year) {
 }
 /* top buttons: new task, attendance, lunch. Each needs its own switch and the real permission */
 const dhakaDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date());
+/* office time is Dhaka time, whatever the device says */
+const dhakaTime = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dhaka', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(new Date());
+const secs = t => { const x = String(t || '0:0:0').split(':'); return x[0] * 3600 + x[1] * 60 + Number(x[2] || 0); };
+const mmss = s => (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + String(Math.floor(s / 60) % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+const lunchAllowed = () => 60 * (((attCfg.months || {})[dhakaDay().slice(0, 7)] || attCfg).lunchMin || 60);
+let CLOCK = null;
+function tickTop() {
+  if (!$('.tbar')) { clearInterval(CLOCK); CLOCK = null; return; }
+  const now = dhakaTime(), date = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dhaka', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date());
+  const h = Number(now.slice(0, 2)), t12 = String(h % 12 || 12).padStart(2, '0') + now.slice(2) + (h < 12 ? ' AM' : ' PM');
+  document.querySelectorAll('.tbar .clk').forEach(e => e.textContent = t12);
+  document.querySelectorAll('.tbar .day').forEach(e => e.textContent = date);
+  const run = $('.tbar .lrun');
+  if (run) {
+    const used = Math.max(0, secs(now) - secs(run.dataset.from)), max = lunchAllowed();
+    run.textContent = mmss(used);
+    const btn = run.closest('.tbtn');
+    btn.style.setProperty('--p', Math.min(100, used * 100 / max));
+    btn.classList.toggle('over', used > max);
+    $('.tbar .lleft').textContent = used > max ? mmss(used - max) + ' over time' : mmss(max - used) + ' left';
+  }
+}
+const PLAY = '<svg viewBox="0 0 24 24" class="solid"><path d="M8 5.5v13l11-6.5z"/></svg>', PAUSE = '<svg viewBox="0 0 24 24" class="solid"><path d="M7 5h3.5v14H7zM13.500 5H17v14h-3.500z"/></svg>';
 function topBar() {
   const r = att.find(x => x.email === me.email && x.date === dhakaDay()) || {}, hm = t => String(t || '').slice(0, 5);
-  const btn = (id, icon, label, sub, fn) => '<button class="tbtn ' + id + '"' + (fn ? ' onclick="' + fn + '"' : ' disabled') + '><i>' + ico(icon) + '</i><span><b>' + label + '</b><small>' + sub + '</small></span></button>';
+  const live = '<span class="when"><em class="clk">--:--:--</em><small class="day"></small></span>';
+  const btn = (cls, icon, label, sub, fn, extra) => '<button class="tbtn ' + cls + '"' + (fn ? ' onclick="' + fn + '"' : ' disabled') + '><i>' + icon + '</i><span class="lbl"><b>' + label + '</b><small>' + sub + '</small></span>' + (extra || '') + '</button>';
   let h = '';
-  if (can('dash_btn_task') && can('tasks_create')) h += btn('t1', 'tasks', 'Create task', 'Add a new task', 'taskQuick()');
-  if (can('dash_btn_att') && can('att_checkin')) h += r.inTime ? btn('t2', 'att', 'Attendance marked', 'In at ' + hm(r.inTime)) : btn('t2', 'att', 'Mark attendance', 'Record your IN time', 'markIn()');
-  if (can('dash_btn_lunch') && can('att_lunch')) h += r.lunchStart && !r.lunchEnd ? btn('t3', 'lunch', 'End lunch', 'Started at ' + hm(r.lunchStart), "lunchOp('end')") :
-    r.lunchStart ? btn('t3', 'lunch', 'Lunch done', hm(r.lunchStart) + ' to ' + hm(r.lunchEnd)) : r.outTime ? btn('t3', 'lunch', 'Lunch break', 'You have checked out') : btn('t3', 'lunch', 'Start lunch', 'Lunch break', "lunchOp('start')");
+  if (can('dash_btn_task') && can('tasks_create')) h += btn('t1', ico('tasks'), 'Create task', 'Add a new task', 'taskQuick()');
+  if (can('dash_btn_att') && can('att_checkin')) h += r.inTime ? btn('t2 done', ico('att'), 'Attendance marked', 'In at ' + hm(r.inTime), '', live) : btn('t2 ready', ico('att'), 'Mark attendance', 'Record your IN time', 'markIn()', live);
+  if (can('dash_btn_lunch') && can('att_lunch')) {
+    if (r.lunchStart && !r.lunchEnd) h += btn('t3 running', PAUSE, 'On lunch', '<span class="lleft"></span>', "lunchOp('end')", '<span class="when"><em class="lrun" data-from="' + esc(r.lunchStart) + '">00:00</em><small>Tap to end</small></span><u></u>');
+    else if (r.lunchStart) h += btn('t3 done', ico('lunch'), 'Lunch done', hm(r.lunchStart) + ' to ' + hm(r.lunchEnd), '', live);
+    else if (r.outTime) h += btn('t3 done', ico('lunch'), 'Lunch break', 'You have checked out', '', live);
+    else h += btn('t3 ready', PLAY, 'Start lunch', 'Tap to start the timer', "lunchOp('start')", live);
+  }
   return h ? '<div class="tbar">' + h + '</div>' : '';
 }
 function taskQuick() {
@@ -133,7 +161,7 @@ boot('dashboard', async () => {
         return '<tr><td>' + who(u.name) + '</td><td>' + esc(u.role) + '</td><td>' + esc(u.team) + '</td><td>' + m.length + '</td><td>' + (m.length ? Math.round(d * 100 / m.length) + '%' : '-') + '</td><td>' + (r ? stars(r) + ' ' + r.toFixed(1) : '<span class="mu">no reviews</span>') + '</td></tr>'; }).join('') + '</table></div>';
   }
   if (!h) h = '<div class="box empty">Your dashboard has nothing switched on yet. Ask the Super Admin to give your role access.</div>';
-  $('#main').innerHTML = topBar() + h; countUp(); startTick();
+  $('#main').innerHTML = topBar() + h; countUp(); startTick(); clearInterval(CLOCK); tickTop(); CLOCK = setInterval(tickTop, 1000);
 });
 async function delReport(id) { if (await ask('Delete this report?', 'Delete', true)) act(() => call('delReport', { id: id }), 'Report deleted', () => { reports = reports.filter(x => x.id !== id); }); }
 </script></body></html>
