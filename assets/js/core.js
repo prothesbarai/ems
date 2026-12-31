@@ -19,7 +19,7 @@ const PERM_SECTIONS = [
   { id: 'qr', title: 'QR Codes', tab: 'tab_qr', items: [['qr_create', 'Create QR codes'], ['qr_view_all', 'See everyone\u2019s QR codes (otherwise only their own)'], ['qr_download', 'Download QR codes'], ['qr_delete_own', 'Delete QR codes they created'], ['qr_delete_any', 'Delete any QR code']] },
   { id: 'barcodes', title: 'Barcodes', tab: 'tab_barcodes', items: [['barcode_create', 'Create barcodes'], ['barcode_view_all', 'See everyone\u2019s barcodes (otherwise only their own)'], ['barcode_download', 'Download barcodes'], ['barcode_delete_own', 'Delete barcodes they created'], ['barcode_delete_any', 'Delete any barcode']] },
   { id: 'departments', title: 'Departments', tab: 'tab_departments', items: [['departments_add', 'Add new departments'], ['departments_edit', 'Rename departments'], ['departments_delete', 'Delete departments']] },
-  { id: 'purge', title: 'Permanent delete (dangerous)', tab: 'purge_access', items: [['purge_attendance', 'Delete attendance, lunch break and out time'], ['purge_tasks', 'Delete all tasks of a person'], ['purge_reviews', 'Delete reviews'], ['purge_reports', 'Delete work reports'], ['purge_leaves', 'Delete leave applications'], ['purge_codes', 'Delete QR codes and barcodes'], ['purge_logs', 'Delete activity and login logs'], ['purge_user', 'Delete the whole account']] },
+  { id: 'purge', title: 'Data Purge Console (dangerous)', tab: 'purge_access', items: [['purge_attendance', 'Delete attendance, lunch break and out time'], ['purge_tasks', 'Delete all tasks of a person'], ['purge_reviews', 'Delete reviews'], ['purge_reports', 'Delete work reports'], ['purge_leaves', 'Delete leave applications'], ['purge_codes', 'Delete QR codes and barcodes'], ['purge_logs', 'Delete activity and login logs'], ['purge_user', 'Delete the whole account']] },
   { id: 'reports', title: 'Work reports', tab: null, items: [['reports_write', 'Write their own work reports'], ['reports_view_all', 'View everyone\u2019s reports'], ['reports_pdf', 'Download report PDF']] }
 ];
 const STATUS = ['To Do', 'In Progress', 'Review', 'Done', 'Blocked'], PRIO = ['Low', 'Medium', 'High', 'Urgent'], TEAMS = ['App', 'Web', 'ERP', 'Security', 'Network', 'Other'];
@@ -267,7 +267,7 @@ function navHTML(page) {
   if (can('tab_qr')) nav.push(['qr', 'QR Codes', 'qr']);
   if (can('tab_barcodes')) nav.push(['barcodes', 'Barcodes', 'barcode']);
   if (can('tab_departments')) nav.push(['departments', 'Departments', 'dept']);
-  if (can('purge_access')) nav.push(['purge', 'Delete data', 'trash']);
+  if (can('purge_access')) nav.push(['purge', 'Data Purge Console', 'trash']);
   if (isSA()) nav.push(['roles', 'Roles and access', 'shield']);
   let open = {}; try { open = JSON.parse(sessionStorage.getItem('ngo') || '{}'); } catch (e) {}
   return nav.map(n => {

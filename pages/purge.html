@@ -3,7 +3,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: blob: https://kali.tail08f16a.ts.net; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Delete data - Binary Box Engineers</title>
+<title>Data Purge Console - Binary Box Engineers</title>
 <link rel="icon" href="../assets/images/favicon.svg" type="image/svg+xml"><link rel="icon" href="../assets/images/favicon-32.png" type="image/png" sizes="32x32"><link rel="icon" href="../assets/images/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="../assets/images/apple-touch-icon.png"><link rel="manifest" href="../assets/site.webmanifest"><meta name="theme-color" content="#0a0f1e">
 <link rel="stylesheet" href="../assets/css/style.css"><link rel="stylesheet" href="../assets/css/theme.css"><script src="../assets/js/theme.js"></script><style>
 .vf{display:grid;place-items:center;min-height:calc(100vh - 80px);padding:12px 0}
@@ -65,7 +65,7 @@ function draw() {
     return;
   }
   const u = person();
-  $('#main').innerHTML = '<div class="bar"><h2>Delete data</h2><span class="mu">Unlocked for 5 minutes</span></div>' +
+  $('#main').innerHTML = '<div class="bar"><h2>Data Purge Console</h2><span class="mu">Unlocked for 5 minutes</span></div>' +
     '<div class="pg-warn">Permanent delete. There is no undo and no recycle bin. Take a database backup first.</div>' +
     '<div class="box pg-pick"><label>Choose a person</label><select id="who"><option value="0">Select</option>' + users.map(x => '<option value="' + x.id + '"' + (x.id === WHO ? ' selected' : '') + '>' + esc(x.name) + ' (' + esc(x.email) + ')</option>').join('') + '</select>' +
     '<div class="row"><div><label>Attendance from (optional)</label><input type="date" id="fr" value="' + FROM + '"></div><div><label>Attendance to (optional)</label><input type="date" id="to" value="' + TO + '"></div></div></div>' +
@@ -82,7 +82,7 @@ function lockScreen() {
   $('#main').innerHTML = '<div class="vf"><div class="vcard"><div class="vicon"><span></span><span></span>' + shield + '</div><em>SECURE AREA</em><h2>Verify it’s you</h2><p>Enter the 6 digit code from your Authenticator app.</p>' +
     '<label class="vbox" for="otp">' + '<b></b>'.repeat(6) + '<input id="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" aria-label="6 digit code"></label>' +
     '<div class="vtime"><svg width="22" height="22" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle id="arc" cx="18" cy="18" r="15" pathLength="100"/></svg><span id="left"></span></div>' +
-    '<button id="un" disabled>Unlock</button><div class="vnote">Data deleted here is removed from the database and cannot be brought back.</div></div></div>';
+    '<button id="un" disabled>Unlock</button></div></div>';
   const input = $('#otp'), boxes = document.querySelectorAll('.vbox b'), card = $('.vcard');
   const paint = () => {
     input.value = input.value.replace(/\D/g, '').slice(0, 6);
