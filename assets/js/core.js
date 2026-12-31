@@ -28,6 +28,7 @@ const IC = {
   reviews: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
   team: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 010 6.8M18 14.3c2.2.6 3.5 2.4 3.5 5.7"/>',
   shield: '<path d="M12 3l8 3v6c0 4.5-3.2 7.6-8 9-4.8-1.4-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  dept: '<path d="M4 21V5a2 2 0 012-2h8a2 2 0 012 2v16M16 9h2a2 2 0 012 2v10M3 21h18M8 7h4M8 11h4M8 15h4"/>',
   projects: '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',
   doc: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
   qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 17v4"/>',
@@ -254,6 +255,7 @@ function navHTML(page) {
   if (can('tab_leave') && (can('leave_apply') || can('leave_view'))) nav.push(['leave', 'Leave', 'leave', [['leave-list', 'Leave Application List', can('leave_view')], ['leave-apply', 'Apply for a leave', can('leave_apply')]].filter(x => x[2])]);
   if (can('tab_qr')) nav.push(['qr', 'QR Codes', 'qr']);
   if (can('tab_barcodes')) nav.push(['barcodes', 'Barcodes', 'barcode']);
+  if (can('departments_manage')) nav.push(['departments', 'Departments', 'dept']);
   if (isSA()) nav.push(['roles', 'Roles and access', 'shield']);
   let open = {}; try { open = JSON.parse(sessionStorage.getItem('ngo') || '{}'); } catch (e) {}
   return nav.map(n => {

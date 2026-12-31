@@ -147,10 +147,13 @@ html .rsec a.rbtn:hover{color:#fff;transform:translateY(-2px);box-shadow:0 14px 
 .ric svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 
 /* departments */
-.depts{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:24px}
-.dchip{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px;border:1px solid var(--bd);border-radius:999px;background:var(--card)}
-.dchip span,.dept summary span{font-size:12px;padding:1px 8px;border-radius:999px;background:var(--hv)}
-html .dchip button{border:0;background:transparent;padding:2px 7px;min-height:0;color:var(--mu);box-shadow:none}
+.dept summary span{font-size:12px;padding:1px 8px;border-radius:999px;background:var(--hv)}
 .dept{margin-bottom:18px}.dept summary{cursor:pointer;display:flex;align-items:center;gap:10px;padding:8px 2px;font-size:16px}
 .dept summary::before{content:"\25B8";color:var(--mu)}.dept[open] summary::before{content:"\25BE"}
 .dept>.box{overflow-x:auto}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.dcard{display:flex;flex-direction:column;gap:12px;padding:16px;margin:0}
+.dtop{display:flex;gap:12px;align-items:center}.dtop>div{display:flex;flex-direction:column;min-width:0}.dtop b{font-size:16px}
+.dtop i{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:12px;background:var(--hv);color:var(--ac)}
+.dtop svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dnames{font-size:13px;flex:1;overflow-wrap:anywhere}
