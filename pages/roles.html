@@ -38,8 +38,8 @@ boot('roles', async () => {
     }).join('') + '</div></div>';
   /* the default role is fixed: own work only */
   if (D.name === 'Staff') {
-    $('.redit').querySelectorAll('input, #del, #sv').forEach(x => x.disabled = true);
-    $('#mp').insertAdjacentHTML('beforebegin', '<p class="mu">Default role for all staff. They can see and create only their own things, so it cannot be changed or deleted.</p>');
+    $('.redit').querySelectorAll('input:not([data-p^="dash_btn_"]), #del').forEach(x => x.disabled = true);
+    $('#mp').insertAdjacentHTML('beforebegin', '<p class="mu">Default role for all staff. They can see and create only their own things, so it cannot be changed or deleted. Only the three dashboard top buttons can be switched on or off.</p>');
   }
   menuPrev();
   const m = $('#main');

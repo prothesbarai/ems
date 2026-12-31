@@ -36,6 +36,33 @@ function graphBlock(ppl, year) {
       '<a class="col ' + (!r.all ? 'none' : r.p >= 80 ? 'hi' : r.p >= 50 ? 'mid' : 'lo') + '" href="tasks.html?u=' + encodeURIComponent(r.u.email) + '" title="' + esc(r.u.name) + ': ' + r.done + ' of ' + r.all + ' tasks done" data-v="' + (r.all ? r.p : '-') + '"><i><s style="--p:' + r.p + '%"><em>' + (r.all ? r.p : '-') + '</em></s></i><span>' + esc(r.u.name.split(' ')[0]) + '</span></a>').join('') +
     '</div></div><div class="key"><span class="hi">80% or more</span><span class="mid">50 to 79%</span><span class="lo">Below 50%</span></div></div></section>';
 }
+/* top buttons: new task, attendance, lunch. Each needs its own switch and the real permission */
+const dhakaDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date());
+function topBar() {
+  const r = att.find(x => x.email === me.email && x.date === dhakaDay()) || {}, hm = t => String(t || '').slice(0, 5);
+  const btn = (id, icon, label, sub, fn) => '<button class="tbtn ' + id + '"' + (fn ? ' onclick="' + fn + '"' : ' disabled') + '><i>' + ico(icon) + '</i><span><b>' + label + '</b><small>' + sub + '</small></span></button>';
+  let h = '';
+  if (can('dash_btn_task') && can('tasks_create')) h += btn('t1', 'tasks', 'Create task', 'Add a new task', 'taskQuick()');
+  if (can('dash_btn_att') && can('att_checkin')) h += r.inTime ? btn('t2', 'att', 'Attendance marked', 'In at ' + hm(r.inTime)) : btn('t2', 'att', 'Mark attendance', 'Record your IN time', 'markIn()');
+  if (can('dash_btn_lunch') && can('att_lunch')) h += r.lunchStart && !r.lunchEnd ? btn('t3', 'lunch', 'End lunch', 'Started at ' + hm(r.lunchStart), "lunchOp('end')") :
+    r.lunchStart ? btn('t3', 'lunch', 'Lunch done', hm(r.lunchStart) + ' to ' + hm(r.lunchEnd)) : r.outTime ? btn('t3', 'lunch', 'Lunch break', 'You have checked out') : btn('t3', 'lunch', 'Start lunch', 'Lunch break', "lunchOp('start')");
+  return h ? '<div class="tbar">' + h + '</div>' : '';
+}
+function taskQuick() {
+  const who = can('tasks_assign_others') ? users.filter(u => u.active) : [me];
+  modal('<h3>New task</h3><label>Task</label><input id="qt" maxlength="200" autocomplete="off" placeholder="Write task here...">' +
+    (projects.length ? '<label>Project</label><select id="qp"><option value="">Select project</option>' + projects.map(p => '<option>' + esc(p) + '</option>').join('') + '</select>' : '') +
+    (who.length > 1 ? '<label>Assign to</label><select id="qa">' + who.map(u => '<option value="' + esc(u.email) + '"' + (u.email === me.email ? ' selected' : '') + '>' + esc(u.name) + '</option>').join('') + '</select>' : '') +
+    '<div class="end"><button onclick="closeM()">Cancel</button><button class="p" id="sv">Add task</button></div>');
+  $('#sv').onclick = () => {
+    const title = val('qt').trim(), project = $('#qp') ? val('qp') : '';
+    if (!title) { toast('Write the task first.', 'err'); return; }
+    if (projects.length && !project) { toast('Select a project.', 'err'); return; }
+    submit('saveTask', { title: title, project: project, assignee: $('#qa') ? val('qa') : me.email, priority: 'Medium', status: 'To Do' }, 'Task added');
+  };
+}
+async function markIn() { if (await ask('Mark your attendance for today? Your IN time is recorded now.', 'Yes, mark attendance')) act(() => call('attIn'), 'Attendance marked. Have a great day!'); }
+function lunchOp(op) { act(() => call('attLunch', { op: op }), op === 'start' ? 'Lunch break started' : 'Lunch break ended'); }
 /* employees list + graph */
 function teamBlock() {
   const ppl = users.filter(u => u.active), year = new Date().getFullYear();
@@ -106,7 +133,7 @@ boot('dashboard', async () => {
         return '<tr><td>' + who(u.name) + '</td><td>' + esc(u.role) + '</td><td>' + esc(u.team) + '</td><td>' + m.length + '</td><td>' + (m.length ? Math.round(d * 100 / m.length) + '%' : '-') + '</td><td>' + (r ? stars(r) + ' ' + r.toFixed(1) : '<span class="mu">no reviews</span>') + '</td></tr>'; }).join('') + '</table></div>';
   }
   if (!h) h = '<div class="box empty">Your dashboard has nothing switched on yet. Ask the Super Admin to give your role access.</div>';
-  $('#main').innerHTML = h; countUp(); startTick();
+  $('#main').innerHTML = topBar() + h; countUp(); startTick();
 });
 async function delReport(id) { if (await ask('Delete this report?', 'Delete', true)) act(() => call('delReport', { id: id }), 'Report deleted', () => { reports = reports.filter(x => x.id !== id); }); }
 </script></body></html>

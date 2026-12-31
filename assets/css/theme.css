@@ -158,3 +158,13 @@ html .rsec a.rbtn:hover{color:#fff;transform:translateY(-2px);box-shadow:0 14px 
 .dtop svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .dnames{font-size:13px;flex:1;overflow-wrap:anywhere}
 .emps .dhead{margin:6px 0 0;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mu);flex:none}
+
+/* dashboard top buttons */
+.tbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-bottom:18px}
+html .tbar .tbtn{display:flex;align-items:center;gap:14px;text-align:left;padding:14px 18px;border:0;border-radius:16px;color:#fff;background:linear-gradient(135deg,var(--a),var(--b));box-shadow:0 10px 22px -10px var(--b);cursor:pointer}
+html .tbar .tbtn:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.08)}
+html .tbar .tbtn:disabled{opacity:.6;cursor:default}
+.tbtn.t1{--a:#4f46e5;--b:#7c3aed}.tbtn.t2{--a:#059669;--b:#0d9488}.tbtn.t3{--a:#d97706;--b:#c2410c}
+.tbtn i{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:12px;background:rgba(255,255,255,.2)}
+.tbtn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tbtn span{display:flex;flex-direction:column;min-width:0}.tbtn b{font-size:15px}.tbtn small{font-size:12px;opacity:.9}

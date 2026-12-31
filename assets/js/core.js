@@ -8,7 +8,7 @@ const IN_PAGES = location.pathname.indexOf('/pages/') > -1, PG = IN_PAGES ? '' :
 
 /* Every option in the app is a permission, grouped by tab. The Super Admin ticks them per role on the Roles page. */
 const PERM_SECTIONS = [
-  { id: 'dash', title: 'Dashboard', tab: null, items: [['dash_summary', 'Summary banner with progress ring'], ['dash_stats', 'Task numbers (total, in progress, done, overdue)'], ['dash_rating', 'Average rating box'], ['dash_quick', 'Quick action tiles'], ['dash_reports', 'My work reports section'], ['dash_team', 'Team overview table']] },
+  { id: 'dash', title: 'Dashboard', tab: null, items: [['dash_btn_task', 'Top button: create a task'], ['dash_btn_att', 'Top button: mark attendance'], ['dash_btn_lunch', 'Top button: lunch break'], ['dash_summary', 'Summary banner with progress ring'], ['dash_stats', 'Task numbers (total, in progress, done, overdue)'], ['dash_rating', 'Average rating box'], ['dash_quick', 'Quick action tiles'], ['dash_reports', 'My work reports section'], ['dash_team', 'Team overview table']] },
   { id: 'tasks', title: 'Tasks', tab: 'tab_tasks', items: [['tasks_view_all', 'See everyone\u2019s tasks'], ['tasks_create', 'Create tasks (for themselves)'], ['tasks_assign_others', 'Assign tasks to other people'], ['tasks_edit_all', 'Edit any task'], ['tasks_delete', 'Delete tasks'], ['tasks_status_own', 'Change the status of their own tasks'], ['tasks_reopen', 'Reopen completed tasks (off for everyone by default)']] },
   { id: 'reviews', title: 'Reviews', tab: 'tab_reviews', items: [['reviews_view_all', 'See everyone\u2019s reviews'], ['reviews_give', 'Give ratings and reviews (master switch)'], ['reviews_juniors', 'Review people junior to this role'], ['reviews_peers', 'Review people at the same level'], ['reviews_delete_own', 'Delete reviews they wrote'], ['reviews_delete_any', 'Delete any review']] },
   { id: 'attendance', title: 'Attendance', tab: 'tab_attendance', items: [['att_checkin', 'Check in (record their own IN time)'], ['att_out', 'Out Time menu: record when they leave the office'], ['att_lunch', 'Lunch Break menu: start and end their lunch'], ['att_view_all', 'See everyone\u2019s attendance (otherwise only their own)'], ['att_edit_own', 'Correct their own times (last 7 days)'], ['att_edit', 'Correct anyone\u2019s times and remarks'], ['att_mark', 'Show the "Mark leave / holiday" button: set Leave, Holiday, Absent, Present or unlock a missed day'], ['att_settings', 'Show the "Office hours" button: set office IN time, OUT time and lunch break for each month'], ['att_export', 'Download attendance as a CSV file']] },
@@ -29,6 +29,8 @@ const IC = {
   team: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 010 6.8M18 14.3c2.2.6 3.5 2.4 3.5 5.7"/>',
   shield: '<path d="M12 3l8 3v6c0 4.5-3.2 7.6-8 9-4.8-1.4-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
   dept: '<path d="M4 21V5a2 2 0 012-2h8a2 2 0 012 2v16M16 9h2a2 2 0 012 2v10M3 21h18M8 7h4M8 11h4M8 15h4"/>',
+  att: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  lunch: '<path d="M4 3v6a3 3 0 006 0V3M7 3v18M18 3c-2 1-3 4-3 8h3m0-8v18"/>',
   projects: '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',
   doc: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
   qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 17v4"/>',
