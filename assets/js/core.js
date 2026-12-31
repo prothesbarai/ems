@@ -121,8 +121,8 @@ const avg = e => { const r = reviews.filter(x => x.assignee === e); return r.len
 const late = t => t.due && t.due < today() && t.status !== 'Done';
 /* The Super Admin can preview the app as any role (menu, dashboard and buttons follow that role). Real permissions are always enforced by the server. */
 function pvRole() { try { const n = sessionStorage.getItem('pv'); return n && roles.some(r => r.name === n) ? n : ''; } catch (e) { return ''; } }
-const can = p => { if (p === 'tab_dashboard') return true; /* the Dashboard menu is always visible; its blocks have their own switches */ if (me.role !== 'Super Admin') return me.perms.indexOf(p) > -1; const n = pvRole(); return n ? roles.find(r => r.name === n).perms.indexOf(p) > -1 : true; };
-const isSA = () => me.role === 'Super Admin' && !pvRole();
+const can = p => { if (p === 'tab_dashboard') return true; /* the Dashboard menu is always visible; its blocks have their own switches */ if (!isAdmin(me)) return me.perms.indexOf(p) > -1; const n = pvRole(); return n ? roles.find(r => r.name === n).perms.indexOf(p) > -1 : true; };
+const isSA = () => isAdmin(me) && !pvRole();
 const val = id => $('#' + id).value;
 const sel = (id, arr, v) => '<select id="' + id + '">' + arr.map(o => '<option ' + (o === v ? 'selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
 const usel = (id, v) => '<select id="' + id + '" data-people>' + users.filter(u => u.active).map(u => '<option value="' + esc(u.email) + '" ' + (u.email === v ? 'selected' : '') + '>' + esc(u.name) + ' (' + esc(u.role) + ')</option>').join('') + '</select>';
@@ -161,8 +161,15 @@ function signOut() {
   if (tok) fetch(API_BASE + 'auth/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + tok }, keepalive: true }).catch(() => {}); // >>> end the session on server also
   wipe(); tok = ''; DB = { me: null }; location.href = HOME;
 }
+/* Super Admin role, or the HOD of the admin department (the server decides: isSuper) */
+function isAdmin(u) { return !!u && (u.isSuper || u.role === 'Super Admin'); }
+/* every people list: by department, the head first, then by name. No department goes last */
+function byDept(list) {
+  const k = u => (u.department ? '0' + u.department.toLowerCase() : '1') + '|' + (u.role === 'HOD' ? '0' : '1') + '|' + String(u.name).toLowerCase();
+  return (list || []).slice().sort((a, b) => k(a).localeCompare(k(b)));
+}
 function apply(r) {
-  me = r.me; users = r.users; tasks = r.tasks; reviews = r.reviews; reports = r.reports; reviewable = r.reviewable; roles = r.roles || []; projects = r.projects || []; projectList = r.projectList || []; codes = r.codes || []; att = r.attendance || []; attCfg = r.attCfg || attCfg;
+  me = r.me; users = byDept(r.users); tasks = r.tasks; reviews = r.reviews; reports = r.reports; reviewable = r.reviewable; roles = r.roles || []; projects = r.projects || []; projectList = r.projectList || []; codes = r.codes || []; att = r.attendance || []; attCfg = r.attCfg || attCfg;
   const n = me.role === 'Super Admin' ? pvRole() : '';
   if (n) { // preview: narrow the data to what that role would see
     const pr = roles.find(r => r.name === n), P = k => pr.perms.indexOf(k) > -1, rk = x => (roles.find(r => r.name === x) || { rank: 0 }).rank;
@@ -194,7 +201,7 @@ function loading(msg) { // top line + centered Binary Box overlay (the overlay s
   return () => { unlock(); lpN = Math.max(0, lpN - 1); if (!lpN) { clearTimeout(lpT); const p = $('#lp'); if (p) p.classList.remove('on'); bar(false); } };
 }
 async function adopt(st) { try { merge(st); apply(DB); persist(); if (window.redraw) await window.redraw(); } finally { releaseBusy(); } } // the click shield of every Saving... button is released here, success or not
-function landing(u) { u = u || me; const P = k => u.role === 'Super Admin' || u.perms.indexOf(k) > -1; return P('tab_dashboard') ? 'dashboard.html' : P('tab_tasks') ? 'tasks.html' : P('tab_reviews') ? 'reviews.html' : P('tab_team') ? 'team.html' : P('tab_projects') ? 'projects.html' : P('tab_qr') ? 'qr.html' : P('tab_barcodes') ? 'barcodes.html' : P('tab_attendance') ? 'attendance.html' : 'profile.html'; }
+function landing(u) { u = u || me; const P = k => isAdmin(u) || u.perms.indexOf(k) > -1; return P('tab_dashboard') ? 'dashboard.html' : P('tab_tasks') ? 'tasks.html' : P('tab_reviews') ? 'reviews.html' : P('tab_team') ? 'team.html' : P('tab_projects') ? 'projects.html' : P('tab_qr') ? 'qr.html' : P('tab_barcodes') ? 'barcodes.html' : P('tab_attendance') ? 'attendance.html' : 'profile.html'; }
 function toggleNav() { document.body.classList.toggle('nav-open'); }
 
 /* ---- feedback: toast, confirm, busy buttons ---- */

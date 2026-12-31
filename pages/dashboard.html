@@ -40,7 +40,7 @@ function graphBlock(ppl, year) {
 function teamBlock() {
   const ppl = users.filter(u => u.active), year = new Date().getFullYear();
   if (!can('dash_team') || ppl.length < 2) return '';
-  let h = '<div class="dx"><section><h3>Employees</h3><div class="emps">' + ppl.map(u => '<div class="box emp">' + av(u.name) + '<a href="tasks.html?u=' + encodeURIComponent(u.email) + '"><b>' + esc(u.name) + '</b><span class="mu">' + esc(u.designation || u.role) + '</span><span class="on">Active</span></a>' +
+  let h = '<div class="dx"><section><h3>Employees</h3><div class="emps">' + ppl.map((u, i) => (i === 0 || ppl[i - 1].department !== u.department ? '<h4 class="dhead">' + esc(u.department || 'No department') + '</h4>' : '') + '<div class="box emp">' + av(u.name) + '<a href="tasks.html?u=' + encodeURIComponent(u.email) + '"><b>' + esc(u.name) + '</b><span class="mu">' + esc(u.role === 'HOD' && u.department ? 'Head of ' + u.department : u.designation || u.role) + '</span><span class="on">Active</span></a>' +
     (isSA() ? '<a class="gear" href="team.html" title="Manage employees" aria-label="Manage employees">&#9881;</a>' : '') + '</div>').join('') + '</div></section>';
   if (can('tasks_view_all')) h += graphBlock(ppl, year);
   return h + '</div>';

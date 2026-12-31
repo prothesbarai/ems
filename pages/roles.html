@@ -36,6 +36,11 @@ boot('roles', async () => {
       return '<div class="sec2">' + (sec.tab ? '<label class="sech2 clk">' + head + '</label>' : '<div class="sech2">' + head + '</div>') +
         '<div class="scol' + (on ? '' : ' off') + '" id="b_' + sec.id + '"' + (on ? '' : ' inert aria-hidden="true"') + '><div class="sin"><div class="sbody">' + sec.items.map(i => row(i[0], i[1])).join('') + '</div></div></div></div>';
     }).join('') + '</div></div>';
+  /* the default role is fixed: own work only */
+  if (D.name === 'Staff') {
+    $('.redit').querySelectorAll('input, #del, #sv').forEach(x => x.disabled = true);
+    $('#mp').insertAdjacentHTML('beforebegin', '<p class="mu">Default role for all staff. They can see and create only their own things, so it cannot be changed or deleted.</p>');
+  }
   menuPrev();
   const m = $('#main');
   m.querySelectorAll('.ri[data-r]').forEach(b => b.onclick = () => { cur = b.dataset.r; D = null; redraw(); });

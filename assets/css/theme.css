@@ -157,3 +157,4 @@ html .rsec a.rbtn:hover{color:#fff;transform:translateY(-2px);box-shadow:0 14px 
 .dtop i{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:12px;background:var(--hv);color:var(--ac)}
 .dtop svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .dnames{font-size:13px;flex:1;overflow-wrap:anywhere}
+.emps .dhead{margin:6px 0 0;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mu);flex:none}
