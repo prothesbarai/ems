@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: blob: https://kali.tail08f16a.ts.net; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Delete data - Binary Box Engineers</title>
+<link rel="icon" href="../assets/images/favicon.svg" type="image/svg+xml"><link rel="icon" href="../assets/images/favicon-32.png" type="image/png" sizes="32x32"><link rel="icon" href="../assets/images/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="../assets/images/apple-touch-icon.png"><link rel="manifest" href="../assets/site.webmanifest"><meta name="theme-color" content="#0a0f1e">
+<link rel="stylesheet" href="../assets/css/style.css"><link rel="stylesheet" href="../assets/css/theme.css"><script src="../assets/js/theme.js"></script></head>
+<body>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/core.js"></script>
+<script>
+window.NEED = 'purge_access';
+const STEPS = [
+  ['lunch', 'purge_attendance', 'Lunch break records', 'Removes lunch start and end. The attendance day stays.', true],
+  ['outtime', 'purge_attendance', 'Out time records', 'Removes the OUT time. The attendance day stays.', true],
+  ['attendance', 'purge_attendance', 'Attendance days', 'Removes whole days: IN, OUT, lunch and remarks.', true],
+  ['tasks', 'purge_tasks', 'All tasks', 'Every task assigned to this person.'],
+  ['reviewsAbout', 'purge_reviews', 'Reviews about this person', 'Ratings other people gave to this person.'],
+  ['reviewsBy', 'purge_reviews', 'Reviews written by this person', 'Other people lose these ratings.'],
+  ['reports', 'purge_reports', 'Work reports', 'Every report this person wrote.'],
+  ['leaves', 'purge_leaves', 'Leave applications', 'Every application this person sent.'],
+  ['codes', 'purge_codes', 'QR codes and barcodes', 'Everything this person created.'],
+  ['logs', 'purge_logs', 'Activity and login logs', 'What this person did, and their login attempts.']
+];
+let OPEN_UNTIL = 0, WHO = 0, FROM = '', TO = '', COUNTS = null;
+const person = () => users.find(u => u.id === WHO);
+boot('purge', async () => { draw(); if (WHO && Date.now() < OPEN_UNTIL) await loadCounts(); });
+function draw() {
+  if (Date.now() >= OPEN_UNTIL) {
+    $('#main').innerHTML = '<div class="box pg-lock"><i>' + ico('shield') + '</i><h2>Verify it is you</h2><p class="mu">Data deleted here is removed from the database and cannot be brought back. Enter the 6 digit code from your Authenticator app.</p>' +
+      '<input id="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000"><button class="p" id="un">Unlock</button></div>';
+    const go = async () => {
+      const code = val('otp').trim();
+      if (!/^\d{6}$/.test(code)) { toast('Enter the 6 digit code.', 'err'); return; }
+      const back = busy($('#un'), 'Checking...');
+      try { await call('purgeUnlock', { code: code }); OPEN_UNTIL = Date.now() + 5 * 60000; draw(); if (WHO) loadCounts(); } catch (e) { back(); toast(e.message, 'err'); }
+    };
+    $('#un').onclick = go; $('#otp').onkeydown = e => { if (e.key === 'Enter') go(); };
+    return;
+  }
+  const u = person();
+  $('#main').innerHTML = '<div class="bar"><h2>Delete data</h2><span class="mu">Unlocked for 5 minutes</span></div>' +
+    '<div class="pg-warn">Permanent delete. There is no undo and no recycle bin. Take a database backup first.</div>' +
+    '<div class="box pg-pick"><label>Choose a person</label><select id="who"><option value="0">Select</option>' + users.map(x => '<option value="' + x.id + '"' + (x.id === WHO ? ' selected' : '') + '>' + esc(x.name) + ' (' + esc(x.email) + ')</option>').join('') + '</select>' +
+    '<div class="row"><div><label>Attendance from (optional)</label><input type="date" id="fr" value="' + FROM + '"></div><div><label>Attendance to (optional)</label><input type="date" id="to" value="' + TO + '"></div></div></div>' +
+    (!u ? '' : STEPS.filter(s => can(s[1])).map((s, i) => '<details class="box pg-step"><summary><b>' + (i + 1) + '. ' + s[2] + '</b><span id="c_' + s[0] + '">' + (COUNTS ? COUNTS[s[0]] : '...') + '</span></summary><p class="mu">' + s[3] + (s[4] ? ' Uses the dates above; empty means all dates.' : '') + '</p><button class="d" onclick="wipe(\'' + s[0] + '\')">Delete permanently</button></details>').join('') +
+      (can('purge_user') && u.email !== me.email ? '<div class="box pg-all"><b>Last step: delete ' + esc(u.name) + ' completely</b><p class="mu">Removes the account and everything above (all dates), plus logins, devices and project membership. Tasks this person gave to others stay with those people.</p><button class="d" onclick="wipe(\'user\')">Delete account forever</button></div>' : ''));
+  $('#who').onchange = e => { WHO = Number(e.target.value); COUNTS = null; draw(); if (WHO) loadCounts(); };
+  $('#fr').onchange = e => { FROM = e.target.value; if (WHO) loadCounts(); };
+  $('#to').onchange = e => { TO = e.target.value; if (WHO) loadCounts(); };
+}
+async function loadCounts() {
+  try { COUNTS = (await call('purgePreview', { userId: WHO, from: FROM, to: TO })).counts; } catch (e) { toast(e.message, 'err'); if (/Locked/.test(e.message)) { OPEN_UNTIL = 0; draw(); } return; }
+  STEPS.forEach(s => { const el = $('#c_' + s[0]); if (el) el.textContent = COUNTS[s[0]]; });
+}
+function wipe(what) {
+  const u = person(), s = STEPS.find(x => x[0] === what), dates = s && s[4] ? (FROM || TO ? ' Dates: ' + (FROM || 'start') + ' to ' + (TO || 'today') + '.' : ' All dates.') : '';
+  modal('<h3>' + (s ? 'Delete: ' + s[2] : 'Delete the whole account') + '</h3><p>' + esc(u.name) + '. ' + (s && COUNTS ? COUNTS[what] + ' record(s).' + dates : 'Everything about this person.') + ' This cannot be undone.</p><label>Type <b>' + esc(u.email) + '</b> to confirm</label><input id="ce" autocomplete="off"><div class="end"><button onclick="closeM()">Cancel</button><button class="d" id="yes">Delete forever</button></div>');
+  $('#yes').onclick = () => {
+    if (val('ce').trim().toLowerCase() !== u.email.toLowerCase()) { toast('The email does not match.', 'err'); return; }
+    if (what === 'user') { WHO = 0; COUNTS = null; }
+    submit('purgeRun', { userId: u.id, what: what, from: s && s[4] ? FROM : '', to: s && s[4] ? TO : '', email: val('ce').trim() }, 'Deleted permanently');
+  };
+}
+</script></body></html>

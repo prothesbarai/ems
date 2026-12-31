@@ -19,6 +19,7 @@ const PERM_SECTIONS = [
   { id: 'qr', title: 'QR Codes', tab: 'tab_qr', items: [['qr_create', 'Create QR codes'], ['qr_view_all', 'See everyone\u2019s QR codes (otherwise only their own)'], ['qr_download', 'Download QR codes'], ['qr_delete_own', 'Delete QR codes they created'], ['qr_delete_any', 'Delete any QR code']] },
   { id: 'barcodes', title: 'Barcodes', tab: 'tab_barcodes', items: [['barcode_create', 'Create barcodes'], ['barcode_view_all', 'See everyone\u2019s barcodes (otherwise only their own)'], ['barcode_download', 'Download barcodes'], ['barcode_delete_own', 'Delete barcodes they created'], ['barcode_delete_any', 'Delete any barcode']] },
   { id: 'departments', title: 'Departments', tab: 'tab_departments', items: [['departments_add', 'Add new departments'], ['departments_edit', 'Rename departments'], ['departments_delete', 'Delete departments']] },
+  { id: 'purge', title: 'Permanent delete (dangerous)', tab: 'purge_access', items: [['purge_attendance', 'Delete attendance, lunch break and out time'], ['purge_tasks', 'Delete all tasks of a person'], ['purge_reviews', 'Delete reviews'], ['purge_reports', 'Delete work reports'], ['purge_leaves', 'Delete leave applications'], ['purge_codes', 'Delete QR codes and barcodes'], ['purge_logs', 'Delete activity and login logs'], ['purge_user', 'Delete the whole account']] },
   { id: 'reports', title: 'Work reports', tab: null, items: [['reports_write', 'Write their own work reports'], ['reports_view_all', 'View everyone\u2019s reports'], ['reports_pdf', 'Download report PDF']] }
 ];
 const STATUS = ['To Do', 'In Progress', 'Review', 'Done', 'Blocked'], PRIO = ['Low', 'Medium', 'High', 'Urgent'], TEAMS = ['App', 'Web', 'ERP', 'Security', 'Network', 'Other'];
@@ -31,6 +32,7 @@ const IC = {
   dept: '<path d="M4 21V5a2 2 0 012-2h8a2 2 0 012 2v16M16 9h2a2 2 0 012 2v10M3 21h18M8 7h4M8 11h4M8 15h4"/>',
   att: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   lunch: '<path d="M4 3v6a3 3 0 006 0V3M7 3v18M18 3c-2 1-3 4-3 8h3m0-8v18"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/>',
   projects: '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',
   doc: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
   qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 17v4"/>',
@@ -60,7 +62,7 @@ addEventListener('storage', e => { if (e.key === 'bb:tk' && !e.newValue && tok) 
 
 /* ---- data cache: the last complete state from the server, kept in the browser and refreshed by version ---- */
 const LISTS = ['users', 'tasks', 'reviews', 'reports', 'reviewable', 'roles', 'projects', 'projectList', 'codes', 'attendance', 'attCfg'];
-const READ_ONLY = ['login', 'init', 'attMonth', 'leaveData', 'holidayList', 'reportPeople', 'departments'];
+const READ_ONLY = ['login', 'init', 'attMonth', 'leaveData', 'holidayList', 'reportPeople', 'departments', 'purgeUnlock', 'purgePreview'];
 let DB = { me: null };
 const PAGE_SIZE = 30;
 const bustT = () => Number(store.get('bust') || 0);
@@ -265,6 +267,7 @@ function navHTML(page) {
   if (can('tab_qr')) nav.push(['qr', 'QR Codes', 'qr']);
   if (can('tab_barcodes')) nav.push(['barcodes', 'Barcodes', 'barcode']);
   if (can('tab_departments')) nav.push(['departments', 'Departments', 'dept']);
+  if (can('purge_access')) nav.push(['purge', 'Delete data', 'trash']);
   if (isSA()) nav.push(['roles', 'Roles and access', 'shield']);
   let open = {}; try { open = JSON.parse(sessionStorage.getItem('ngo') || '{}'); } catch (e) {}
   return nav.map(n => {

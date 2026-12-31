@@ -179,6 +179,9 @@ async function apiMore(action, p, get) {
   const send = async (path, body) => { await get(path, body); return { ok: 1 }; };
 
   switch (action) {
+    case 'purgeUnlock': return send('purge/unlock', pick('code'));
+    case 'purgePreview': return { counts: await get('purge/preview', pick('userId', 'from', 'to')) };
+    case 'purgeRun': return send('purge/run', pick('userId', 'what', 'from', 'to', 'email'));
     case 'departments': return { departments: await get('departments/list') };
     case 'deptSave': return send('departments/save', pick('id', 'name'));
     case 'deptDelete': return send('departments/delete', pick('id'));
