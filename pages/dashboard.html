@@ -78,7 +78,7 @@ boot('dashboard', async () => {
     if (can('tab_tasks')) qa.push(['tasks.html', 'tasks', all ? 'All tasks' : 'My tasks', open + ' open']);
     if (reviewable.length) qa.push(['javascript:revForm()', 'reviews', 'Write a review', 'Share feedback']);
     if (can('tab_team')) qa.push(['team.html', 'team', 'Employees', users.length + ' people']);
-    if (can('departments_manage')) qa.push(['departments.html', 'dept', 'Departments', 'Add and manage']);
+    if (can('tab_departments')) qa.push(['departments.html', 'dept', 'Departments', 'See all departments']);
     if (isSA()) qa.push(['roles.html', 'shield', 'Roles and access', 'Control who sees what']);
     if (qa.length) h += '<div class="qa">' + qa.map(x => '<a href="' + x[0] + '"><i>' + ico(x[1]) + '</i><span>' + x[2] + '<small>' + x[3] + '</small></span></a>').join('') + '</div>';
   }

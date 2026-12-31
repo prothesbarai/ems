@@ -18,7 +18,7 @@ const PERM_SECTIONS = [
   { id: 'projects', title: 'Projects', tab: 'tab_projects', items: [['projects_view_all', 'See all projects (otherwise only the ones they are assigned to)'], ['projects_create', 'Create new projects'], ['projects_edit', 'Edit and archive projects'], ['projects_assign', 'Assign people to projects'], ['projects_delete', 'Delete projects']] },
   { id: 'qr', title: 'QR Codes', tab: 'tab_qr', items: [['qr_create', 'Create QR codes'], ['qr_view_all', 'See everyone\u2019s QR codes (otherwise only their own)'], ['qr_download', 'Download QR codes'], ['qr_delete_own', 'Delete QR codes they created'], ['qr_delete_any', 'Delete any QR code']] },
   { id: 'barcodes', title: 'Barcodes', tab: 'tab_barcodes', items: [['barcode_create', 'Create barcodes'], ['barcode_view_all', 'See everyone\u2019s barcodes (otherwise only their own)'], ['barcode_download', 'Download barcodes'], ['barcode_delete_own', 'Delete barcodes they created'], ['barcode_delete_any', 'Delete any barcode']] },
-  { id: 'departments', title: 'Departments', tab: null, items: [['departments_manage', 'Add, rename and delete departments']] },
+  { id: 'departments', title: 'Departments', tab: 'tab_departments', items: [['departments_add', 'Add new departments'], ['departments_edit', 'Rename departments'], ['departments_delete', 'Delete departments']] },
   { id: 'reports', title: 'Work reports', tab: null, items: [['reports_write', 'Write their own work reports'], ['reports_view_all', 'View everyone\u2019s reports'], ['reports_pdf', 'Download report PDF']] }
 ];
 const STATUS = ['To Do', 'In Progress', 'Review', 'Done', 'Blocked'], PRIO = ['Low', 'Medium', 'High', 'Urgent'], TEAMS = ['App', 'Web', 'ERP', 'Security', 'Network', 'Other'];
@@ -255,7 +255,7 @@ function navHTML(page) {
   if (can('tab_leave') && (can('leave_apply') || can('leave_view'))) nav.push(['leave', 'Leave', 'leave', [['leave-list', 'Leave Application List', can('leave_view')], ['leave-apply', 'Apply for a leave', can('leave_apply')]].filter(x => x[2])]);
   if (can('tab_qr')) nav.push(['qr', 'QR Codes', 'qr']);
   if (can('tab_barcodes')) nav.push(['barcodes', 'Barcodes', 'barcode']);
-  if (can('departments_manage')) nav.push(['departments', 'Departments', 'dept']);
+  if (can('tab_departments')) nav.push(['departments', 'Departments', 'dept']);
   if (isSA()) nav.push(['roles', 'Roles and access', 'shield']);
   let open = {}; try { open = JSON.parse(sessionStorage.getItem('ngo') || '{}'); } catch (e) {}
   return nav.map(n => {

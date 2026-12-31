@@ -10,16 +10,16 @@
 <script src="../assets/js/api.js"></script>
 <script src="../assets/js/core.js"></script>
 <script>
-window.NEED = 'departments_manage';
+window.NEED = 'tab_departments';
 let DEPTS = [];
 boot('departments', async () => {
   try { DEPTS = (await call('departments')).departments; } catch (e) { toast(e.message, 'err'); }
-  $('#main').innerHTML = '<div class="bar"><h2>Departments</h2><button class="p" onclick="deptForm()">Add department</button></div>' +
+  $('#main').innerHTML = '<div class="bar"><h2>Departments</h2>' + (can('departments_add') ? '<button class="p" onclick="deptForm()">Add department</button>' : '') + '</div>' +
     (DEPTS.length ? '<div class="dgrid">' + DEPTS.map((d, i) => {
       const m = users.filter(u => u.departmentId === d.id);
       return '<div class="box dcard"><div class="dtop"><i>' + ico('dept') + '</i><div><b>' + esc(d.name) + '</b><span class="mu">' + m.length + (m.length === 1 ? ' employee' : ' employees') + '</span></div></div>' +
         '<div class="mu dnames">' + (m.length ? esc(m.slice(0, 4).map(u => u.name).join(', ')) + (m.length > 4 ? ' and ' + (m.length - 4) + ' more' : '') : 'No employee yet') + '</div>' +
-        '<div class="end"><button class="s" onclick="deptForm(' + i + ')">Rename</button><button class="s" onclick="delDept(' + i + ')">Delete</button></div></div>';
+        (can('departments_edit') || can('departments_delete') ? '<div class="end">' + (can('departments_edit') ? '<button class="s" onclick="deptForm(' + i + ')">Rename</button>' : '') + (can('departments_delete') ? '<button class="s" onclick="delDept(' + i + ')">Delete</button>' : '') + '</div>' : '') + '</div>';
     }).join('') + '</div>' : '<div class="box empty">No department yet.</div>');
 });
 function deptForm(i) {
