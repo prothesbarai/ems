@@ -12,20 +12,23 @@
 <script>
 window.NEED = 'tab_team';
 const SA = () => isSA();
+let DEPTS = [];
 const TEAM_LIST = ['App', 'Web', 'ERP', 'Security', 'Network', 'Other'];
 boot('team', async () => {
+  try { DEPTS = (await call('departments')).departments; } catch (e) { toast(e.message, 'err'); }
   const pr = can('team_profiles'), rt = can('team_ratings');
-  const tp = pgSlice('team', users, '');
   let h = '<div class="bar"><h2>Employees</h2>' + (SA() ? '<button class="p" onclick="userForm()">Add member</button>' : '') + '</div>';
   if (SA()) h += '<p class="mu">You can change roles and details here. What each role can open and do is set on the Roles and access page.</p>';
-  h += '<div class="box"><table><tr><th>Name</th><th>Employee ID</th><th>Designation</th><th>Role</th><th>Team</th>' + (rt ? '<th>Rating</th>' : '') + '<th></th></tr>' +
-    tp.items.map(u => {
+  const table = list => '<div class="box"><table><tr><th>Name</th><th>Employee ID</th><th>Designation</th><th>Role</th><th>Team</th>' + (rt ? '<th>Rating</th>' : '') + '<th></th></tr>' +
+    list.map(u => {
       const i = users.indexOf(u), r = avg(u.email), link = pr || u.email === me.email, href = 'profile.html?e=' + encodeURIComponent(u.email);
       return '<tr><td>' + (link ? '<a class="lk" href="' + href + '">' + who(u.name) + '</a>' : who(u.name)) + (u.active ? '' : ' <span class="mu">(disabled)</span>') + '</td><td>' + esc(u.empId || '-') + '</td><td>' + esc(u.designation || '-') + '</td><td>' + esc(u.role) + '</td><td>' + esc(u.team) + '</td>' +
         (rt ? '<td>' + (r ? stars(r) + ' ' + r.toFixed(1) : '<span class="mu">-</span>') + '</td>' : '') + '<td style="white-space:nowrap;text-align:right">' + (link ? '<a class="btn s" href="' + href + '">Profile</a> ' : '') +
         (can('tab_tasks') && can('tasks_view_all') ? '<a class="btn s" href="tasks.html?u=' + encodeURIComponent(u.email) + '">Tasks</a> ' : '') + (reviewable.indexOf(u.email) > -1 ? '<button class="s" onclick="revForm(\'' + esc(u.email) + '\')">Review</button> ' : '') +
         (SA() ? '<button class="s" onclick="userForm(' + i + ')">Edit</button>' : '')  + (SA() && u.email !== me.email ? ' <button class="s" onclick="delUser(' + i + ')">Delete</button>' : '') + '</td></tr>';
-    }).join('') + '</table></div>' + pgHTML(tp);
+    }).join('') + '</table></div>';
+  const groups = DEPTS.map(d => [d.name, users.filter(u => u.departmentId === d.id)]).concat([['No department', users.filter(u => !DEPTS.some(d => d.id === u.departmentId))]]);
+  h += groups.filter(g => g[1].length).map(g => '<details class="dept" open><summary><b>' + esc(g[0]) + '</b><span>' + g[1].length + '</span></summary>' + table(g[1]) + '</details>').join('');
   $('#main').innerHTML = h;
 });
 async function delUser(i) {
@@ -39,13 +42,14 @@ function userForm(i) {
   modal('<h3>' + (edit ? 'Edit member' : 'Add member') + '</h3><label>Name</label><input id="u1" value="' + esc(u.name) + '"><label>Email</label><input id="u2" type="email" value="' + esc(u.email) + '" ' + (edit ? 'disabled' : '') + '>' +
     '<div class="row"><div><label>Employee ID</label><input id="u7" value="' + esc(u.empId) + '"></div><div><label>Joining date</label><input id="u9" type="date" value="' + esc(u.joiningDate) + '"></div></div>' +
     '<label>Designation</label><input id="u8" value="' + esc(u.designation) + '" placeholder="e.g. Jr. Executive - Mobile App Developer">' +
+    '<label>Department</label><select id="u10"><option value="0">No department</option>' + DEPTS.map(d => '<option value="' + d.id + '"' + (d.id === u.departmentId ? ' selected' : '') + '>' + esc(d.name) + '</option>').join('') + '</select>' +
     '<div class="row"><div><label>Role</label>' + (self ? '<input value="' + esc(u.role) + '" disabled>' : sel('u3', names, u.role)) + '</div><div><label>Team</label>' + sel('u4', TEAM_LIST, u.team) + '</div></div>' +
     '<label>' + (edit ? 'New password (leave blank to keep)' : 'Password (8+ characters)') + '</label><input id="u5" type="password" autocomplete="new-password">' +
     '<label class="ck"><input type="checkbox" id="u6" ' + (u.active ? 'checked' : '') + (self ? ' disabled' : '') + '> Active</label>' +
     '<div class="end"><button onclick="closeM()">Cancel</button><button class="p" id="sv">Save member</button></div>');
   $('#sv').onclick = () => submit('saveUser', {
     name: val('u1'), email: val('u2'), role: self ? u.role : val('u3'), team: val('u4'), password: val('u5'), active: $('#u6').checked,
-    empId: val('u7'), designation: val('u8'), joiningDate: val('u9')
+    empId: val('u7'), designation: val('u8'), joiningDate: val('u9'), departmentId: Number(val('u10'))
   });
 }
 </script></body></html>

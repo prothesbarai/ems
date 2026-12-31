@@ -36,6 +36,22 @@ function graphBlock(ppl, year) {
       '<a class="col ' + (!r.all ? 'none' : r.p >= 80 ? 'hi' : r.p >= 50 ? 'mid' : 'lo') + '" href="tasks.html?u=' + encodeURIComponent(r.u.email) + '" title="' + esc(r.u.name) + ': ' + r.done + ' of ' + r.all + ' tasks done" data-v="' + (r.all ? r.p : '-') + '"><i><s style="--p:' + r.p + '%"><em>' + (r.all ? r.p : '-') + '</em></s></i><span>' + esc(r.u.name.split(' ')[0]) + '</span></a>').join('') +
     '</div></div><div class="key"><span class="hi">80% or more</span><span class="mid">50 to 79%</span><span class="lo">Below 50%</span></div></div></section>';
 }
+/* departments: shown to people with the Departments permission */
+let DEPTS = [];
+async function loadDepts() {
+  if (!$('#depts')) return;
+  try { DEPTS = (await call('departments')).departments; } catch (e) { toast(e.message, 'err'); return; }
+  const box = $('#depts');
+  if (box) box.innerHTML = DEPTS.map((x, i) => '<div class="dchip"><b>' + esc(x.name) + '</b><span>' + users.filter(u => u.departmentId === x.id).length + '</span><button onclick="deptForm(' + i + ')" title="Rename" aria-label="Rename ' + esc(x.name) + '">&#9998;</button><button onclick="delDept(' + i + ')" title="Delete" aria-label="Delete ' + esc(x.name) + '">&times;</button></div>').join('') || '<span class="mu">No department yet.</span>';
+}
+function deptForm(i) {
+  const x = i === undefined ? { id: 0, name: '' } : DEPTS[i];
+  modal('<h3>' + (x.id ? 'Rename department' : 'Add department') + '</h3><label>Name</label><input id="dn" maxlength="80" value="' + esc(x.name) + '"><div class="end"><button onclick="closeM()">Cancel</button><button class="p" id="sv">Save</button></div>');
+  $('#sv').onclick = () => submit('deptSave', { id: x.id, name: val('dn') }, 'Department saved');
+}
+async function delDept(i) {
+  if (await ask('Delete ' + DEPTS[i].name + '? Its employees will have no department.', 'Delete', true)) act(() => call('deptDelete', { id: DEPTS[i].id }), 'Department deleted');
+}
 /* employees list + graph */
 function teamBlock() {
   const ppl = users.filter(u => u.active), year = new Date().getFullYear();
@@ -85,6 +101,7 @@ boot('dashboard', async () => {
   if (can('dash_stats')) st.push(['Total tasks', tasks.length], ['In progress', c('In Progress')], ['Done', done], ['Blocked', c('Blocked')], ['Overdue', over]);
   if (st.length || can('dash_rating')) h += '<div class="stats">' + st.map(x => '<div class="stat"><b data-n="' + x[1] + '">' + x[1] + '</b><span>' + x[0] + '</span></div>').join('') +
     (can('dash_rating') ? '<div class="stat"><b' + (a ? ' data-n="' + a.toFixed(1) + '" data-d="1"' : '') + '>' + (a ? a.toFixed(1) : '-') + '</b><span>Average rating</span></div>' : '') + '</div>';
+  if (can('departments_manage')) h += '<div class="bar"><h3 style="margin:0">Departments</h3><button class="p" onclick="deptForm()">Add department</button></div><div id="depts" class="depts"></div>';
   h += teamBlock() + taskBlocks();
   if (can('dash_reports') && (can('reports_write') || mine.length)) {
     h += '<section class="rsec"><div class="rhead"><i class="ric">' + ico('doc') + '</i><div><h3>My work reports</h3><p>' + (mine.length ? mine.length + ' submitted, latest on ' + esc(String(mine[0].createdAt).slice(0, 10)) : 'Share what you have completed') + '</p></div>' + (can('reports_write') ? '<a class="btn rbtn" href="report-edit.html"><b>+</b> Write report</a>' : '') + '</div>';
@@ -105,7 +122,7 @@ boot('dashboard', async () => {
         return '<tr><td>' + who(u.name) + '</td><td>' + esc(u.role) + '</td><td>' + esc(u.team) + '</td><td>' + m.length + '</td><td>' + (m.length ? Math.round(d * 100 / m.length) + '%' : '-') + '</td><td>' + (r ? stars(r) + ' ' + r.toFixed(1) : '<span class="mu">no reviews</span>') + '</td></tr>'; }).join('') + '</table></div>';
   }
   if (!h) h = '<div class="box empty">Your dashboard has nothing switched on yet. Ask the Super Admin to give your role access.</div>';
-  $('#main').innerHTML = h; countUp(); startTick();
+  $('#main').innerHTML = h; countUp(); startTick(); loadDepts();
 });
 async function delReport(id) { if (await ask('Delete this report?', 'Delete', true)) act(() => call('delReport', { id: id }), 'Report deleted', () => { reports = reports.filter(x => x.id !== id); }); }
 </script></body></html>

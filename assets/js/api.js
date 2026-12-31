@@ -162,7 +162,7 @@ async function apiWrite(action, p, get) {
     case 'saveUser': {
       const users = await get('users/list'), old = users.find(u => u.email === p.email.trim().toLowerCase());
       const role = await roleByName(p.role), same = users.find(u => u.role === p.role); // >>> "Super Admin" is not in roles/list
-      return get('users/save', Object.assign(pick('email', 'name', 'team', 'password', 'empId', 'designation', 'joiningDate'),
+      return get('users/save', Object.assign(pick('email', 'name', 'team', 'password', 'empId', 'designation', 'joiningDate', 'departmentId'),
         { id: old ? old.id : 0, roleId: role ? role.id : same ? same.roleId : 0, active: !!p.active }));
     }
     case 'delUser': return get('users/delete', { id: await userId(p.email) });
@@ -179,6 +179,9 @@ async function apiMore(action, p, get) {
   const send = async (path, body) => { await get(path, body); return { ok: 1 }; };
 
   switch (action) {
+    case 'departments': return { departments: await get('departments/list') };
+    case 'deptSave': return send('departments/save', pick('id', 'name'));
+    case 'deptDelete': return send('departments/delete', pick('id'));
     case 'reportPeople': return { people: await get('reports/people') };
     case 'reportShare': return send('reports/share', pick('id', 'userIds'));
     case 'attIn': return send('attendance/in');

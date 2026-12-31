@@ -145,3 +145,12 @@ html .rsec a.rbtn:hover{color:#fff;transform:translateY(-2px);box-shadow:0 14px 
   .rhead .rbtn{width:100%}
 }
 .ric svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+/* departments */
+.depts{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:24px}
+.dchip{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px;border:1px solid var(--bd);border-radius:999px;background:var(--card)}
+.dchip span,.dept summary span{font-size:12px;padding:1px 8px;border-radius:999px;background:var(--hv)}
+html .dchip button{border:0;background:transparent;padding:2px 7px;min-height:0;color:var(--mu);box-shadow:none}
+.dept{margin-bottom:18px}.dept summary{cursor:pointer;display:flex;align-items:center;gap:10px;padding:8px 2px;font-size:16px}
+.dept summary::before{content:"\25B8";color:var(--mu)}.dept[open] summary::before{content:"\25BE"}
+.dept>.box{overflow-x:auto}
