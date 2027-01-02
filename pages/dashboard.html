@@ -80,6 +80,13 @@ function topBar() {
   }
   return h ? '<div class="tbar">' + h + '</div>' : '';
 }
+/* the top buttons and the greeting stay in view while the page scrolls */
+function stickTop() {
+  const m = $('#main'), box = document.createElement('div');
+  box.className = 'stick';
+  m.querySelectorAll(':scope > .tbar, :scope > .hero').forEach(e => box.appendChild(e));
+  if (box.children.length) m.prepend(box);
+}
 function taskQuick() {
   const who = can('tasks_assign_others') ? users.filter(u => u.active) : [me];
   modal('<h3>New task</h3><label>Task</label><input id="qt" maxlength="200" autocomplete="off" placeholder="Write task here...">' +
@@ -176,7 +183,7 @@ boot('dashboard', async () => {
         return '<tr><td>' + who(u.name) + '</td><td>' + esc(u.role) + '</td><td>' + esc(u.team) + '</td><td>' + m.length + '</td><td>' + (m.length ? Math.round(d * 100 / m.length) + '%' : '-') + '</td><td>' + (r ? stars(r) + ' ' + r.toFixed(1) : '<span class="mu">no reviews</span>') + '</td></tr>'; }).join('') + '</table></div>';
   }
   if (!h) h = '<div class="box empty">Your dashboard has nothing switched on yet. Ask the Super Admin to give your role access.</div>';
-  $('#main').innerHTML = topBar() + h; countUp(); startTick(); clearInterval(CLOCK); tickTop(); CLOCK = setInterval(tickTop, 1000);
+  $('#main').innerHTML = topBar() + h; stickTop(); countUp(); startTick(); clearInterval(CLOCK); tickTop(); CLOCK = setInterval(tickTop, 1000);
 });
 async function delReport(id) { if (await ask('Delete this report?', 'Delete', true)) act(() => call('delReport', { id: id }), 'Report deleted', () => { reports = reports.filter(x => x.id !== id); }); }
 </script></body></html>

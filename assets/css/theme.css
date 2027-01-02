@@ -267,3 +267,21 @@ html .pf-export h2,html .pf-export h3,html .pf-export th,html .pf-export td{colo
 .pf-card .row>div{min-width:0}.pf-card input,.pf-card select{max-width:100%;box-sizing:border-box}
 .pf-card input[type=month]{width:100%;min-width:0}
 @media(max-width:520px){.pf-card{padding:14px}.pf-card .row{flex-direction:column;gap:0}.pf-card .row>div{width:100%}}
+
+/* dashboard: sticky top (only where the screen is big enough to keep room below it) */
+@media(min-width:861px) and (min-height:700px){
+  main>.stick{position:sticky;top:0;z-index:15;background:var(--bg);margin:-14px -8px 0;padding:14px 8px 4px}
+  .stick .tbar{margin-bottom:12px}.stick .hero{margin-bottom:10px}
+}
+/* dashboard menu icon on a blue tile */
+html aside nav a[href="dashboard.html"] svg{width:22px;height:22px;margin:-2px;padding:2px;box-sizing:border-box;border-radius:6px;background:#2563eb;color:#fff;stroke:#fff}
+/* hide / show the side menu (desktop; phones already have the menu button) */
+.navhide,.navshow{display:none}
+@media(min-width:861px){
+  html aside .navhide{display:grid;place-items:center;position:absolute;top:26px;right:12px;width:32px;height:32px;min-height:0;padding:0;border-radius:9px;border:1px solid var(--bd);background:transparent;color:inherit;box-shadow:none;cursor:pointer}
+  html.navoff .navshow{display:grid;place-items:center;position:fixed;top:12px;left:12px;z-index:25;width:40px;height:40px;min-height:0;padding:0;border-radius:12px;border:0;background:#2563eb;color:#fff;box-shadow:0 8px 20px -6px rgba(37,99,235,.7);cursor:pointer}
+  html.navoff .app{grid-template-columns:minmax(0,1fr)}
+  html.navoff aside{display:none}
+  html.navoff main{max-width:none;padding-left:68px}
+}
+.navhide svg,.navshow svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}

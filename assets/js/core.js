@@ -25,7 +25,7 @@ const PERM_SECTIONS = [
 ];
 const STATUS = ['To Do', 'In Progress', 'Review', 'Done', 'Blocked'], PRIO = ['Low', 'Medium', 'High', 'Urgent'], TEAMS = ['App', 'Web', 'ERP', 'Security', 'Network', 'Other'];
 const IC = {
-  dashboard: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  dashboard: '<path d="M4.500 19a9.500 9.500 0 1115 0z"/><path d="M12 14l4.500-4.500"/><circle cx="12" cy="14" r="1.600"/><path d="M6 13h.5M8 8.500l.3.3M12 7v.5M17.500 13h.5"/>',
   tasks: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 12l3 3 5-6"/>',
   reviews: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
   team: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 010 6.8M18 14.3c2.2.6 3.5 2.4 3.5 5.7"/>',
@@ -284,6 +284,15 @@ function navHTML(page) {
 }
 /* after fresh data arrives, update the menu (and preview banner) in place if permissions changed */
 function syncNav(page) { const n = $('aside nav'); if (n) { const h = navHTML(page); if (n.innerHTML !== h) n.innerHTML = h; } const b = $('#pvbox'); if (b) b.innerHTML = pvBanner(); }
+/* desktop: hide the side menu for a full screen page. The choice is remembered on this device */
+function navCollapse() {
+  const set = off => { document.documentElement.classList.toggle('navoff', off); try { localStorage.setItem('bb:navoff', off ? '1' : ''); } catch (e) {} };
+  const btn = (cls, label, path, off) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.title = label; b.setAttribute('aria-label', label); b.innerHTML = '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16' + path + '"/></svg>'; b.onclick = () => set(off); return b; };
+  $('aside').appendChild(btn('navhide', 'Hide menu', 'M16 9l-3 3 3 3', true));
+  document.body.appendChild(btn('navshow', 'Show menu', 'M14 9l3 3-3 3', false));
+  let off = false; try { off = localStorage.getItem('bb:navoff') === '1'; } catch (e) {}
+  set(off);
+}
 function build(page) {
   document.body.innerHTML = '<div id="bar"></div><div class="app"><aside><a class="brand" href="dashboard.html">' + logo(44) + '<div><b>Binary Box</b><small>Engineers</small></div></a>' +
     '<nav>' + navHTML(page) + '</nav>' +
@@ -292,6 +301,7 @@ function build(page) {
     '<div class="content"><div id="pvbox">' + pvBanner() + '</div><div class="mtop"><button onclick="toggleNav()" aria-label="Menu">' + ico('menu') + '</button>' + logo(26) + 'Binary Box Engineers</div><main id="main"></main></div></div>' +
     '<div id="m"><div id="mb"></div></div><div class="lp" id="lp"></div>';
   $('#m').onclick = e => { if (e.target.id === 'm') closeM(); };
+  navCollapse();
   built = true;
 }
 
