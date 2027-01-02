@@ -21,6 +21,7 @@ const PERM_SECTIONS = [
   { id: 'departments', title: 'Departments', tab: 'tab_departments', items: [['departments_add', 'Add new departments'], ['departments_edit', 'Rename departments'], ['departments_delete', 'Delete departments']] },
   { id: 'purge', title: 'Data Purge Console (dangerous)', tab: 'purge_access', items: [['purge_attendance', 'Delete attendance, lunch break and out time'], ['purge_tasks', 'Delete all tasks of a person'], ['purge_reviews', 'Delete reviews'], ['purge_reports', 'Delete work reports'], ['purge_leaves', 'Delete leave applications'], ['purge_codes', 'Delete QR codes and barcodes'], ['purge_logs', 'Delete activity and login logs'], ['purge_pf', 'Delete all Provident Fund settings'], ['purge_user', 'Delete the whole account']] },
   { id: 'pf', title: 'Provident Fund', tab: 'tab_pf', items: [['pf_calculator', 'PF Calculator'], ['pf_salary_manage', 'Salary Percentage: add, edit, delete'], ['pf_rate_manage', 'PF Rates: add, edit, delete']] },
+  { id: 'recurring', title: 'Recurring Tasks', tab: 'tab_recurring', items: [['recurring_self', 'Make recurring tasks for themselves'], ['recurring_others', 'Make recurring tasks for other employees'], ['recurring_all', 'See, edit and delete everyone’s rules']] },
   { id: 'reports', title: 'Work reports', tab: null, items: [['reports_write', 'Write their own work reports'], ['reports_view_all', 'View everyone\u2019s reports'], ['reports_pdf', 'Download report PDF']] }
 ];
 const STATUS = ['To Do', 'In Progress', 'Review', 'Done', 'Blocked'], PRIO = ['Low', 'Medium', 'High', 'Urgent'], TEAMS = ['App', 'Web', 'ERP', 'Security', 'Network', 'Other'];
@@ -35,6 +36,7 @@ const IC = {
   lunch: '<path d="M4 3v6a3 3 0 006 0V3M7 3v18M18 3c-2 1-3 4-3 8h3m0-8v18"/>',
   trash: '<path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/>',
   pf: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M16 14h2M3 7l12-4 2 4"/>',
+  repeat: '<path d="M17 3l4 4-4 4M3 11V9a2 2 0 012-2h16M7 21l-4-4 4-4M21 13v2a2 2 0 01-2 2H3"/>',
   projects: '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',
   doc: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
   qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 17v4"/>',
@@ -64,7 +66,7 @@ addEventListener('storage', e => { if (e.key === 'bb:tk' && !e.newValue && tok) 
 
 /* ---- data cache: the last complete state from the server, kept in the browser and refreshed by version ---- */
 const LISTS = ['users', 'tasks', 'reviews', 'reports', 'reviewable', 'roles', 'projects', 'projectList', 'codes', 'attendance', 'attCfg'];
-const READ_ONLY = ['login', 'init', 'attMonth', 'leaveData', 'holidayList', 'reportPeople', 'departments', 'purgeUnlock', 'purgePreview', 'pfList'];
+const READ_ONLY = ['login', 'init', 'attMonth', 'leaveData', 'holidayList', 'reportPeople', 'departments', 'purgeUnlock', 'purgePreview', 'pfList', 'recurringList', 'recurringRun', 'projectId'];
 let DB = { me: null };
 const PAGE_SIZE = 30;
 const bustT = () => Number(store.get('bust') || 0);
@@ -260,6 +262,7 @@ function navHTML(page) {
   const nav = [];
   if (can('tab_dashboard')) nav.push(['dashboard', 'Dashboard', 'dashboard']);
   if (can('tab_tasks')) nav.push(['tasks', can('tasks_view_all') ? 'All tasks' : 'My tasks', 'tasks']);
+  if (can('tab_recurring')) nav.push(['recurring', 'Recurring Tasks', 'repeat']);
   if (can('tab_reviews')) nav.push(['reviews', can('reviews_view_all') ? 'Reviews' : 'My reviews', 'reviews']);
   if (can('tab_team')) nav.push(['team', 'Employees', 'team']);
   if (can('tab_projects')) nav.push(['projects', 'Projects', 'projects']);

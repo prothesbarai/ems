@@ -188,6 +188,11 @@ async function apiMore(action, p, get) {
     case 'pfRateSave': return send('pf/rate/save', pick('id', 'name', 'employee', 'company'));
     case 'pfRateDelete': return send('pf/rate/delete', pick('id'));
     case 'purgePf': return send('purge/pf', pick('confirm'));
+    case 'recurringList': return { rules: await get('recurring/list') };
+    case 'recurringSave': return send('recurring/save', pick('id', 'title', 'projectId', 'priority', 'frequency', 'weekday', 'active', 'userIds'));
+    case 'recurringDelete': return send('recurring/delete', pick('id'));
+    case 'recurringRun': return { created: (await get('recurring/run')).created };
+    case 'projectId': return { projectId: data.name ? await projectId(data.name) : 0 };
     case 'departments': return { departments: await get('departments/list') };
     case 'deptSave': return send('departments/save', pick('id', 'name'));
     case 'deptDelete': return send('departments/delete', pick('id'));

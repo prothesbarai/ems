@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: blob: https://kali.tail08f16a.ts.net; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recurring Tasks - Binary Box Engineers</title>
+<link rel="icon" href="../assets/images/favicon.svg" type="image/svg+xml"><link rel="icon" href="../assets/images/favicon-32.png" type="image/png" sizes="32x32"><link rel="icon" href="../assets/images/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="../assets/images/apple-touch-icon.png"><link rel="manifest" href="../assets/site.webmanifest"><meta name="theme-color" content="#0a0f1e">
+<link rel="stylesheet" href="../assets/css/style.css"><link rel="stylesheet" href="../assets/css/theme.css"><script src="../assets/js/theme.js"></script></head>
+<body>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/core.js"></script>
+<script>
+window.NEED = 'tab_recurring';
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+let RULES = [];
+const when = r => r.frequency === 'daily' ? 'Every day' : 'Every ' + DAYS[r.weekday];
+const names = ids => { const n = ids.map(i => (users.find(u => u.id === i) || { name: 'User ' + i }).name); return n.slice(0, 3).join(', ') + (n.length > 3 ? ' and ' + (n.length - 3) + ' more' : ''); };
+boot('recurring', async () => {
+  const may = can('recurring_self') || can('recurring_others');
+  try { RULES = (await call('recurringList')).rules; } catch (e) { RULES = []; toast(e.message, 'err'); }
+  $('#main').innerHTML = '<div class="bar"><h2>Recurring Tasks</h2>' + (may ? '<button class="p" onclick="edit()">New recurring task</button>' : '') + '</div>' +
+    '<p class="mu">A task is made when the person opens the dashboard. If they do not open it on that day (or that week), no task is made.</p>' +
+    (RULES.length ? '<div class="dgrid">' + RULES.map((r, i) => '<div class="box dcard"><div class="dtop"><i>' + ico('repeat') + '</i><div><b>' + esc(r.title) + '</b><span class="mu">' + when(r) + (r.active ? '' : ', paused') + '</span></div></div>' +
+      '<div class="mu dnames">For: ' + esc(names(r.userIds)) + '<br>' + (r.project ? 'Project: ' + esc(r.project) + '<br>' : '') + 'Priority: ' + r.priority + '<br>Made by: ' + esc(r.createdBy) + '</div>' +
+      '<div class="end"><button class="s" onclick="edit(' + i + ')">Edit</button><button class="s" onclick="del(' + i + ')">Delete</button></div></div>').join('') + '</div>' : '<div class="box empty">No recurring task yet.</div>');
+});
+function edit(i) {
+  const r = i === undefined ? { id: 0, title: '', project: '', priority: 'Medium', frequency: 'daily', weekday: 6, active: true, userIds: [] } : RULES[i];
+  const people = users.filter(u => u.active && (u.id === me.id ? can('recurring_self') || can('recurring_others') : can('recurring_others')));
+  const opt = (v, cur, t) => '<option value="' + esc(v) + '"' + (String(v) === String(cur) ? ' selected' : '') + '>' + esc(t) + '</option>';
+  modal('<h3>' + (r.id ? 'Edit' : 'New') + ' recurring task</h3><label>Task</label><input id="rt" maxlength="500" value="' + esc(r.title) + '">' +
+    '<div class="row"><div><label>Repeat</label><select id="rf">' + opt('daily', r.frequency, 'Daily') + opt('weekly', r.frequency, 'Weekly') + '</select></div><div id="wdbox"><label>Day of the week</label><select id="rw">' + DAYS.map((d, k) => opt(k, r.weekday, d)).join('') + '</select></div></div>' +
+    '<div class="row"><div><label>Project (optional)</label><select id="rp">' + opt('', r.project, 'No project') + projects.map(p => opt(p, r.project, p)).join('') + '</select></div><div><label>Priority</label><select id="rr">' + ['Low', 'Medium', 'High', 'Urgent'].map(p => opt(p, r.priority, p)).join('') + '</select></div></div>' +
+    '<label>For which employees</label><div class="mlist">' + people.map(u => '<label class="ck"><input type="checkbox" class="ru" value="' + u.id + '"' + (r.userIds.indexOf(u.id) > -1 ? ' checked' : '') + '><span>' + esc(u.name) + (u.department ? ' (' + esc(u.department) + ')' : '') + '</span></label>').join('') + '</div>' +
+    '<label class="ck"><input type="checkbox" id="ra"' + (r.active ? ' checked' : '') + '><span>Active</span></label><div class="end"><button onclick="closeM()">Cancel</button><button class="p" id="sv">Save</button></div>', true);
+  const day = () => { $('#wdbox').style.display = val('rf') === 'weekly' ? '' : 'none'; };
+  $('#rf').onchange = day; $('#rf').oninput = day; day();
+  $('#sv').onclick = async () => {
+    const title = val('rt').trim(), ids = Array.from(document.querySelectorAll('.ru:checked')).map(x => Number(x.value));
+    if (!title) { toast('Write the task.', 'err'); return; }
+    if (!ids.length) { toast('Choose at least one employee.', 'err'); return; }
+    let projectId = 0;
+    try { projectId = (await call('projectId', { name: val('rp') })).projectId || 0; } catch (e) { toast(e.message, 'err'); return; }
+    submit('recurringSave', { id: r.id, title: title, projectId: projectId, priority: val('rr'), frequency: val('rf'), weekday: Number(val('rw')), active: $('#ra').checked, userIds: ids }, 'Saved');
+  };
+}
+async function del(i) { if (await ask('Delete "' + RULES[i].title + '"? No more tasks are made. Tasks already made stay.', 'Delete', true)) act(() => call('recurringDelete', { id: RULES[i].id }), 'Deleted'); }
+</script></body></html>

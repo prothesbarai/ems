@@ -87,6 +87,13 @@ function stickTop() {
   m.querySelectorAll(':scope > .tbar, :scope > .hero').forEach(e => box.appendChild(e));
   if (box.children.length) m.prepend(box);
 }
+/* recurring tasks are made only when the person opens the dashboard */
+let RECUR_DONE = false;
+async function runRecurring() {
+  if (RECUR_DONE) return;
+  RECUR_DONE = true;
+  try { const n = (await call('recurringRun')).created; if (n) { bust(); await refresh(); toast(n + (n === 1 ? ' recurring task added' : ' recurring tasks added')); } } catch (e) {}
+}
 function taskQuick() {
   const who = can('tasks_assign_others') ? users.filter(u => u.active) : [me];
   modal('<h3>New task</h3><label>Task</label><input id="qt" maxlength="200" autocomplete="off" placeholder="Write task here...">' +
@@ -183,7 +190,7 @@ boot('dashboard', async () => {
         return '<tr><td>' + who(u.name) + '</td><td>' + esc(u.role) + '</td><td>' + esc(u.team) + '</td><td>' + m.length + '</td><td>' + (m.length ? Math.round(d * 100 / m.length) + '%' : '-') + '</td><td>' + (r ? stars(r) + ' ' + r.toFixed(1) : '<span class="mu">no reviews</span>') + '</td></tr>'; }).join('') + '</table></div>';
   }
   if (!h) h = '<div class="box empty">Your dashboard has nothing switched on yet. Ask the Super Admin to give your role access.</div>';
-  $('#main').innerHTML = topBar() + h; stickTop(); countUp(); startTick(); clearInterval(CLOCK); tickTop(); CLOCK = setInterval(tickTop, 1000);
+  setTimeout(runRecurring, 0); $('#main').innerHTML = topBar() + h; stickTop(); countUp(); startTick(); clearInterval(CLOCK); tickTop(); CLOCK = setInterval(tickTop, 1000);
 });
 async function delReport(id) { if (await ask('Delete this report?', 'Delete', true)) act(() => call('delReport', { id: id }), 'Report deleted', () => { reports = reports.filter(x => x.id !== id); }); }
 </script></body></html>
