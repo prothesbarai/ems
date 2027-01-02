@@ -71,6 +71,7 @@ function draw() {
     '<div class="row"><div><label>Attendance from (optional)</label><input type="date" id="fr" value="' + FROM + '"></div><div><label>Attendance to (optional)</label><input type="date" id="to" value="' + TO + '"></div></div></div>' +
     (!u ? '' : STEPS.filter(s => can(s[1])).map((s, i) => '<details class="box pg-step"><summary><b>' + (i + 1) + '. ' + s[2] + '</b><span id="c_' + s[0] + '">' + (COUNTS ? COUNTS[s[0]] : '...') + '</span></summary><p class="mu">' + s[3] + (s[4] ? ' Uses the dates above; empty means all dates.' : '') + '</p><button class="d" onclick="wipe(\'' + s[0] + '\')">Delete permanently</button></details>').join('') +
       (can('purge_user') && u.email !== me.email ? '<div class="box pg-all"><b>Last step: delete ' + esc(u.name) + ' completely</b><p class="mu">Removes the account and everything above (all dates), plus logins, devices and project membership. Tasks this person gave to others stay with those people.</p><button class="d" onclick="wipe(\'user\')">Delete account forever</button></div>' : ''));
+  if (can('purge_pf')) $('#main').insertAdjacentHTML('beforeend', '<div class="box pg-all"><b>Provident Fund settings</b><p class="mu">Every salary percentage, every PF rate and their change logs. Not linked to one person.</p><button class="d" onclick="wipePf()">Delete all PF settings</button></div>');
   $('#who').onchange = e => { WHO = Number(e.target.value); COUNTS = null; draw(); if (WHO) loadCounts(); };
   $('#fr').onchange = e => { FROM = e.target.value; if (WHO) loadCounts(); };
   $('#to').onchange = e => { TO = e.target.value; if (WHO) loadCounts(); };
@@ -117,6 +118,10 @@ function lockScreen() {
 async function loadCounts() {
   try { COUNTS = (await call('purgePreview', { userId: WHO, from: FROM, to: TO })).counts; } catch (e) { toast(e.message, 'err'); if (/Locked/.test(e.message)) { OPEN_UNTIL = 0; draw(); } return; }
   STEPS.forEach(s => { const el = $('#c_' + s[0]); if (el) el.textContent = COUNTS[s[0]]; });
+}
+function wipePf() {
+  modal('<h3>Delete all Provident Fund settings</h3><p>The calculator will have no options until new ones are added. This cannot be undone.</p><label>Type <b>DELETE</b> to confirm</label><input id="ce" autocomplete="off"><div class="end"><button onclick="closeM()">Cancel</button><button class="d" id="yes">Delete forever</button></div>');
+  $('#yes').onclick = () => { if (val('ce').trim() !== 'DELETE') { toast('Type DELETE to confirm.', 'err'); return; } submit('purgePf', { confirm: 'DELETE' }, 'Deleted permanently'); };
 }
 function wipe(what) {
   const u = person(), s = STEPS.find(x => x[0] === what), dates = s && s[4] ? (FROM || TO ? ' Dates: ' + (FROM || 'start') + ' to ' + (TO || 'today') + '.' : ' All dates.') : '';

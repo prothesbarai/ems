@@ -246,3 +246,24 @@ html .tbar .tbtn.complete:disabled{opacity:1;background:linear-gradient(135deg,#
 @keyframes done-burst{0%,38%{opacity:0;transform:translate(0,0)}41%{opacity:1}62%,100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(220deg)}}
 @media(max-width:520px){.stamp{font-size:12px;padding:2px 7px;letter-spacing:.08em}html .tbar .tbtn.complete{gap:7px;padding-left:10px;padding-right:10px}.tbtn.complete .when small{display:none}.tbtn.complete .lbl b{font-size:13px}.tbtn.complete i{width:32px;height:32px}.tbtn.complete svg.tick{width:24px;height:24px}.tbtn.complete .when em{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.tbtn.complete,.tbtn.complete::after,.tbtn.complete i,.tick circle,.tick path,.stamp,.stamp s{animation:none!important}}
+
+/* Provident Fund calculator */
+.pf-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:start}
+.pf-card{padding:20px;margin:0}.pf-card label{display:block;margin-top:12px}
+.pf-total{font-size:24px;font-weight:800}
+.pf-inc{display:grid;grid-template-columns:1fr 1fr 44px;gap:6px;margin-bottom:6px}.pf-inc input{min-width:0}
+.pf-big{font-size:36px;font-weight:800;line-height:1.3}
+.pf-bar{display:flex;height:10px;border-radius:9px;overflow:hidden;background:var(--hv);margin:14px 0}.pf-bar i{transition:width .3s}
+html .pf-tb{width:100%;min-width:0;border-collapse:collapse}html .pf-tb th,html .pf-tb td{padding:9px 4px;text-align:right;border-bottom:1px solid var(--bd);background:transparent}
+html .pf-tb th:first-child,html .pf-tb td:first-child{text-align:left}.pf-tb s{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;text-decoration:none}
+.pf-home,.pf-cmp{margin-top:14px;padding:12px 14px;border-radius:12px;background:rgba(16,185,129,.14)}.pf-home b{display:block;font-size:22px}
+.pf-cmp{background:rgba(99,102,241,.14);display:flex;flex-direction:column}
+.pf-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.pf-three>div{display:flex;flex-direction:column;padding:10px;border-radius:12px;background:rgba(245,158,11,.14);overflow-wrap:anywhere}
+.pf-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.pf-export{width:680px;padding:8px;background:#fff;color:#111;--mu:#555;--bd:#ddd;--hv:#eee}
+html .pf-export h2,html .pf-export h3,html .pf-export th,html .pf-export td{color:#111}
+@media(max-width:860px){.pf-grid{grid-template-columns:minmax(0,1fr)}}
+@media print{.pf-grid{grid-template-columns:1fr}.pf-grid>.pf-card:first-child,.pf-acts,aside,.bar{display:none!important}}
+.pf-card .row>div{min-width:0}.pf-card input,.pf-card select{max-width:100%;box-sizing:border-box}
+.pf-card input[type=month]{width:100%;min-width:0}
+@media(max-width:520px){.pf-card{padding:14px}.pf-card .row{flex-direction:column;gap:0}.pf-card .row>div{width:100%}}

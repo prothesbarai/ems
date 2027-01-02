@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: blob: https://kali.tail08f16a.ts.net; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PF Rates - Binary Box Engineers</title>
+<link rel="icon" href="../assets/images/favicon.svg" type="image/svg+xml"><link rel="icon" href="../assets/images/favicon-32.png" type="image/png" sizes="32x32"><link rel="icon" href="../assets/images/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="../assets/images/apple-touch-icon.png"><link rel="manifest" href="../assets/site.webmanifest"><meta name="theme-color" content="#0a0f1e">
+<link rel="stylesheet" href="../assets/css/style.css"><link rel="stylesheet" href="../assets/css/theme.css"><script src="../assets/js/theme.js"></script></head>
+<body>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/core.js"></script>
+<script>
+window.NEED = 'pf_rate_manage';
+let LIST = [];
+boot('pf-rates', async () => {
+  try { LIST = (await call('pfList')).pf.rates; } catch (e) { toast(e.message, 'err'); }
+  $('#main').innerHTML = '<div class="bar"><h2>PF Rates</h2><button class="p" onclick="edit()">Add PF rate</button></div><p class="mu">Both percentages are counted on the basic salary.</p>' +
+    (LIST.length ? '<div class="box" style="overflow-x:auto"><table><tr><th>Name</th><th>Cut from employee</th><th>Paid by office</th><th></th></tr>' + LIST.map((x, i) => '<tr><td><b>' + esc(x.name) + '</b></td><td>' + x.employee + '%</td><td>' + x.company + '%</td><td style="white-space:nowrap;text-align:right"><button class="s" onclick="edit(' + i + ')">Edit</button> <button class="s" onclick="del(' + i + ')">Delete</button></td></tr>').join('') + '</table></div>' : '<div class="box empty">No PF rate yet.</div>');
+});
+function edit(i) {
+  const x = i === undefined ? { id: 0, name: '', employee: 10, company: 10 } : LIST[i];
+  modal('<h3>' + (x.id ? 'Edit' : 'Add') + ' PF rate</h3><label>Name</label><input id="n" maxlength="80" value="' + esc(x.name) + '" placeholder="e.g. Head Office"><label>Cut from employee (%)</label><input type="number" min="0" max="100" step="0.01" id="em" value="' + x.employee + '"><label>Paid by office (%)</label><input type="number" min="0" max="100" step="0.01" id="co" value="' + x.company + '"><div class="end"><button onclick="closeM()">Cancel</button><button class="p" id="sv">Save</button></div>');
+  $('#sv').onclick = () => submit('pfRateSave', { id: x.id, name: val('n'), employee: Number(val('em')), company: Number(val('co')) }, 'Saved');
+}
+async function del(i) { if (await ask('Delete ' + LIST[i].name + '?', 'Delete', true)) act(() => call('pfRateDelete', { id: LIST[i].id }), 'Deleted'); }
+</script></body></html>

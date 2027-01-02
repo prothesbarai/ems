@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: blob: https://kali.tail08f16a.ts.net; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Salary Percentage - Binary Box Engineers</title>
+<link rel="icon" href="../assets/images/favicon.svg" type="image/svg+xml"><link rel="icon" href="../assets/images/favicon-32.png" type="image/png" sizes="32x32"><link rel="icon" href="../assets/images/favicon.ico" sizes="any"><link rel="apple-touch-icon" href="../assets/images/apple-touch-icon.png"><link rel="manifest" href="../assets/site.webmanifest"><meta name="theme-color" content="#0a0f1e">
+<link rel="stylesheet" href="../assets/css/style.css"><link rel="stylesheet" href="../assets/css/theme.css"><script src="../assets/js/theme.js"></script></head>
+<body>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/core.js"></script>
+<script>
+window.NEED = 'pf_salary_manage';
+const PARTS = [['basic', 'Basic'], ['house', 'House rent'], ['medical', 'Medical'], ['conveyance', 'Conveyance'], ['others', 'Others']];
+let LIST = [];
+boot('pf-salary', async () => {
+  try { LIST = (await call('pfList')).pf.presets; } catch (e) { toast(e.message, 'err'); }
+  $('#main').innerHTML = '<div class="bar"><h2>Salary Percentage</h2><button class="p" onclick="edit()">Add percentage</button></div>' +
+    (LIST.length ? '<div class="box" style="overflow-x:auto"><table><tr><th>Name</th>' + PARTS.map(p => '<th>' + p[1] + '</th>').join('') + '<th></th></tr>' + LIST.map((x, i) => '<tr><td><b>' + esc(x.name) + '</b></td>' + PARTS.map(p => '<td>' + x[p[0]] + '%</td>').join('') + '<td style="white-space:nowrap;text-align:right"><button class="s" onclick="edit(' + i + ')">Edit</button> <button class="s" onclick="del(' + i + ')">Delete</button></td></tr>').join('') + '</table></div>' : '<div class="box empty">No salary percentage yet.</div>');
+});
+function edit(i) {
+  const x = i === undefined ? { id: 0, name: '', basic: 60, house: 30, medical: 5, conveyance: 5, others: 0 } : LIST[i];
+  modal('<h3>' + (x.id ? 'Edit' : 'Add') + ' salary percentage</h3><label>Name</label><input id="n" maxlength="80" value="' + esc(x.name) + '">' + PARTS.map(p => '<label>' + p[1] + ' %</label><input type="number" min="0" max="100" step="0.01" class="pc" id="f_' + p[0] + '" value="' + x[p[0]] + '">').join('') +
+    '<div class="mu" id="sum"></div><div class="end"><button onclick="closeM()">Cancel</button><button class="p" id="sv">Save</button></div>');
+  const total = () => Math.round(PARTS.reduce((s, p) => s + Number(val('f_' + p[0]) || 0), 0) * 100) / 100;
+  const show = () => { $('#sum').textContent = 'Total: ' + total() + '% (must be 100%)'; };
+  document.querySelectorAll('.pc').forEach(e => e.oninput = show); show();
+  $('#sv').onclick = () => {
+    if (total() !== 100) { toast('The five parts must add up to 100%.', 'err'); return; }
+    const data = { id: x.id, name: val('n') };
+    PARTS.forEach(p => data[p[0]] = Number(val('f_' + p[0]) || 0));
+    submit('pfPresetSave', data, 'Saved');
+  };
+}
+async function del(i) { if (await ask('Delete ' + LIST[i].name + '?', 'Delete', true)) act(() => call('pfPresetDelete', { id: LIST[i].id }), 'Deleted'); }
+</script></body></html>

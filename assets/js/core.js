@@ -19,7 +19,8 @@ const PERM_SECTIONS = [
   { id: 'qr', title: 'QR Codes', tab: 'tab_qr', items: [['qr_create', 'Create QR codes'], ['qr_view_all', 'See everyone\u2019s QR codes (otherwise only their own)'], ['qr_download', 'Download QR codes'], ['qr_delete_own', 'Delete QR codes they created'], ['qr_delete_any', 'Delete any QR code']] },
   { id: 'barcodes', title: 'Barcodes', tab: 'tab_barcodes', items: [['barcode_create', 'Create barcodes'], ['barcode_view_all', 'See everyone\u2019s barcodes (otherwise only their own)'], ['barcode_download', 'Download barcodes'], ['barcode_delete_own', 'Delete barcodes they created'], ['barcode_delete_any', 'Delete any barcode']] },
   { id: 'departments', title: 'Departments', tab: 'tab_departments', items: [['departments_add', 'Add new departments'], ['departments_edit', 'Rename departments'], ['departments_delete', 'Delete departments']] },
-  { id: 'purge', title: 'Data Purge Console (dangerous)', tab: 'purge_access', items: [['purge_attendance', 'Delete attendance, lunch break and out time'], ['purge_tasks', 'Delete all tasks of a person'], ['purge_reviews', 'Delete reviews'], ['purge_reports', 'Delete work reports'], ['purge_leaves', 'Delete leave applications'], ['purge_codes', 'Delete QR codes and barcodes'], ['purge_logs', 'Delete activity and login logs'], ['purge_user', 'Delete the whole account']] },
+  { id: 'purge', title: 'Data Purge Console (dangerous)', tab: 'purge_access', items: [['purge_attendance', 'Delete attendance, lunch break and out time'], ['purge_tasks', 'Delete all tasks of a person'], ['purge_reviews', 'Delete reviews'], ['purge_reports', 'Delete work reports'], ['purge_leaves', 'Delete leave applications'], ['purge_codes', 'Delete QR codes and barcodes'], ['purge_logs', 'Delete activity and login logs'], ['purge_pf', 'Delete all Provident Fund settings'], ['purge_user', 'Delete the whole account']] },
+  { id: 'pf', title: 'Provident Fund', tab: 'tab_pf', items: [['pf_calculator', 'PF Calculator'], ['pf_salary_manage', 'Salary Percentage: add, edit, delete'], ['pf_rate_manage', 'PF Rates: add, edit, delete']] },
   { id: 'reports', title: 'Work reports', tab: null, items: [['reports_write', 'Write their own work reports'], ['reports_view_all', 'View everyone\u2019s reports'], ['reports_pdf', 'Download report PDF']] }
 ];
 const STATUS = ['To Do', 'In Progress', 'Review', 'Done', 'Blocked'], PRIO = ['Low', 'Medium', 'High', 'Urgent'], TEAMS = ['App', 'Web', 'ERP', 'Security', 'Network', 'Other'];
@@ -33,6 +34,7 @@ const IC = {
   att: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   lunch: '<path d="M4 3v6a3 3 0 006 0V3M7 3v18M18 3c-2 1-3 4-3 8h3m0-8v18"/>',
   trash: '<path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/>',
+  pf: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M16 14h2M3 7l12-4 2 4"/>',
   projects: '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',
   doc: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
   qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 17v4"/>',
@@ -62,7 +64,7 @@ addEventListener('storage', e => { if (e.key === 'bb:tk' && !e.newValue && tok) 
 
 /* ---- data cache: the last complete state from the server, kept in the browser and refreshed by version ---- */
 const LISTS = ['users', 'tasks', 'reviews', 'reports', 'reviewable', 'roles', 'projects', 'projectList', 'codes', 'attendance', 'attCfg'];
-const READ_ONLY = ['login', 'init', 'attMonth', 'leaveData', 'holidayList', 'reportPeople', 'departments', 'purgeUnlock', 'purgePreview'];
+const READ_ONLY = ['login', 'init', 'attMonth', 'leaveData', 'holidayList', 'reportPeople', 'departments', 'purgeUnlock', 'purgePreview', 'pfList'];
 let DB = { me: null };
 const PAGE_SIZE = 30;
 const bustT = () => Number(store.get('bust') || 0);
@@ -264,6 +266,7 @@ function navHTML(page) {
   if (can('tab_attendance')) nav.push(['attendance', 'Attendance', 'clock', [['attendance', 'Attendance List', true], ['outtime', 'Out Time', can('att_out')], ['lunch', 'Lunch Break', can('att_lunch')]].filter(x => x[2])]);
   if (can('tab_holiday') && (can('att_holiday_add') || can('att_holiday_view'))) nav.push(['holiday', 'Holiday', 'holiday', [['holiday-add', 'Add Holiday', can('att_holiday_add')], ['holiday-list', 'Holiday List', can('att_holiday_view')]].filter(x => x[2])]);
   if (can('tab_leave') && (can('leave_apply') || can('leave_view'))) nav.push(['leave', 'Leave', 'leave', [['leave-list', 'Leave Application List', can('leave_view')], ['leave-apply', 'Apply for a leave', can('leave_apply')]].filter(x => x[2])]);
+  if (can('tab_pf')) { const pf = [['pf-calculator', 'PF Calculator', can('pf_calculator')], ['pf-salary', 'Salary Percentage', can('pf_salary_manage')], ['pf-rates', 'PF Rates', can('pf_rate_manage')]].filter(x => x[2]); if (pf.length) nav.push(['pf', 'Provident Fund', 'pf', pf]); }
   if (can('tab_qr')) nav.push(['qr', 'QR Codes', 'qr']);
   if (can('tab_barcodes')) nav.push(['barcodes', 'Barcodes', 'barcode']);
   if (can('tab_departments')) nav.push(['departments', 'Departments', 'dept']);

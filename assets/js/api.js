@@ -182,6 +182,12 @@ async function apiMore(action, p, get) {
     case 'purgeUnlock': return send('purge/unlock', pick('code'));
     case 'purgePreview': return { counts: await get('purge/preview', pick('userId', 'from', 'to')) };
     case 'purgeRun': return send('purge/run', pick('userId', 'what', 'from', 'to', 'email'));
+    case 'pfList': return { pf: await get('pf/list') };
+    case 'pfPresetSave': return send('pf/preset/save', pick('id', 'name', 'basic', 'house', 'medical', 'conveyance', 'others'));
+    case 'pfPresetDelete': return send('pf/preset/delete', pick('id'));
+    case 'pfRateSave': return send('pf/rate/save', pick('id', 'name', 'employee', 'company'));
+    case 'pfRateDelete': return send('pf/rate/delete', pick('id'));
+    case 'purgePf': return send('purge/pf', pick('confirm'));
     case 'departments': return { departments: await get('departments/list') };
     case 'deptSave': return send('departments/save', pick('id', 'name'));
     case 'deptDelete': return send('departments/delete', pick('id'));
