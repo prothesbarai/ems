@@ -187,7 +187,7 @@ async function apiMore(action, p, get) {
     case 'deptDelete': return send('departments/delete', pick('id'));
     case 'reportPeople': return { people: await get('reports/people') };
     case 'reportShare': return send('reports/share', pick('id', 'userIds'));
-    case 'attIn': return send('attendance/in');
+    case 'attIn': return send('attendance/in', pick('inTime'));
     case 'attOut': return send('attendance/out');
     case 'attLunch': return send('attendance/lunch-' + p.op);
     case 'attSelf': return send('attendance/self', pick('date', 'inTime', 'outTime', 'remarks'));

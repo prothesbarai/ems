@@ -60,6 +60,7 @@ function tickTop() {
     $('.tbar .lleft').textContent = used > max ? mmss(used - max) + ' over time' : mmss(max - used) + ' left';
   }
 }
+const EATING = `<svg class='eat' viewBox='0 0 150 70' aria-label='Lunch time'><style>.eat .e-arm{transform-origin:34px 40px;animation:e-feed 1.6s ease-in-out infinite}.eat .e-mouth{transform-origin:32px 25px;animation:e-chew 1.6s ease-in-out infinite}.eat .e-eye{animation:e-blink 3.2s infinite}.eat .two .e-arm,.eat .two .e-mouth{animation-delay:-.8s}.eat .steam{animation:e-steam 2s ease-in-out infinite;opacity:0}.eat .love{transform-origin:75px 16px;animation:e-love 3.2s ease-in-out infinite;opacity:0}@keyframes e-feed{0%,12%{transform:rotate(0)}42%,58%{transform:rotate(-108deg)}88%,100%{transform:rotate(0)}}@keyframes e-chew{0%,35%{transform:scale(.5,.3)}45%{transform:scale(1.2)}62%{transform:scale(1,.3)}70%{transform:scale(1,.9)}78%{transform:scale(1,.3)}86%,100%{transform:scale(.8,.5)}}@keyframes e-blink{0%,92%,100%{opacity:1}95%{opacity:0}}@keyframes e-steam{0%{opacity:0;transform:translateY(5px)}50%{opacity:.9}100%{opacity:0;transform:translateY(-9px)}}@keyframes e-love{0%,55%{opacity:0;transform:scale(.3)}70%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:translateY(-12px) scale(1)}}@media(prefers-reduced-motion:reduce){.eat *{animation:none!important}}</style><g><path d='M14 58V42c0-7 6-11 13-11s13 4 13 11v16z' fill='#2563eb'/><circle cx='27' cy='20' r='11' fill='#fcd5b5'/><path d='M16 19c-1-10 8-14 15-11 5 1 8 4 7 8-5-1-9-2-12-5-2 4-6 5-10 8z' fill='#3b1f14'/><circle class='e-eye' cx='28' cy='19' r='1.4' fill='#222'/><circle class='e-eye' cx='34' cy='19' r='1.4' fill='#222'/><ellipse class='e-mouth' cx='32' cy='25' rx='2.6' ry='2.2' fill='#9f1239'/><g class='e-arm'><path d='M34 40L48 46' stroke='#fcd5b5' stroke-width='5' stroke-linecap='round'/><path d='M48 46l7-3' stroke='#e5e7eb' stroke-width='2' stroke-linecap='round'/><circle cx='56' cy='42.5' r='2.8' fill='#fde047'/></g></g><g transform='translate(150 0) scale(-1 1)'><g class='two'><path d='M14 58V42c0-7 6-11 13-11s13 4 13 11v16z' fill='#db2777'/><path d='M19 9l-5-4v9zm0 0l5-4v9z' fill='#f43f5e'/><circle cx='27' cy='20' r='11' fill='#fcd5b5'/><path d='M15 22c-3-13 7-17 15-14 6 2 9 6 8 10-7 0-11-3-13-6-2 6-5 8-8 9 0 6 2 10 4 13h-8c3-3 2-8 2-12z' fill='#3b1f14'/><circle class='e-eye' cx='28' cy='19' r='1.4' fill='#222'/><circle class='e-eye' cx='34' cy='19' r='1.4' fill='#222'/><ellipse class='e-mouth' cx='32' cy='25' rx='2.6' ry='2.2' fill='#9f1239'/><g class='e-arm'><path d='M34 40L48 46' stroke='#fcd5b5' stroke-width='5' stroke-linecap='round'/><path d='M48 46l7-3' stroke='#e5e7eb' stroke-width='2' stroke-linecap='round'/><circle cx='56' cy='42.5' r='2.8' fill='#fde047'/></g></g></g><rect x='6' y='52' width='138' height='6' rx='3' fill='#fff'/><path d='M20 58v11M130 58v11' stroke='#fff' stroke-width='4' stroke-linecap='round'/><path d='M48 46h18c0 5-4 7-9 7s-9-2-9-7zM84 46h18c0 5-4 7-9 7s-9-2-9-7z' fill='#fef3c7'/><path d='M50 46c3-5 11-5 14 0zM86 46c3-5 11-5 14 0z' fill='#fb923c'/><g fill='none' stroke='#fff' stroke-width='1.6' stroke-linecap='round'><path class='steam' d='M54 40q-3-4 0-8'/><path class='steam' style='animation-delay:-.7s' d='M60 40q3-4 0-8'/><path class='steam' style='animation-delay:-1.3s' d='M90 40q-3-4 0-8'/><path class='steam' style='animation-delay:-.4s' d='M96 40q3-4 0-8'/></g><path class='love' d='M75 22c-9-6-9-14-4-14 2 0 4 2 4 3 0-1 2-3 4-3 5 0 5 8-4 14z' fill='#fff'/></svg>`;
 const PLAY = '<svg viewBox="0 0 24 24" class="solid"><path d="M8 5.5v13l11-6.5z"/></svg>', PAUSE = '<svg viewBox="0 0 24 24" class="solid"><path d="M7 5h3.5v14H7zM13.500 5H17v14h-3.500z"/></svg>';
 function topBar() {
   const r = att.find(x => x.email === me.email && x.date === dhakaDay()) || {}, hm = t => String(t || '').slice(0, 5);
@@ -69,7 +70,7 @@ function topBar() {
   if (can('dash_btn_task') && can('tasks_create')) h += btn('t1', ico('tasks'), 'Create task', 'Add a new task', 'taskQuick()');
   if (can('dash_btn_att') && can('att_checkin')) h += r.inTime ? btn('t2 done', ico('att'), 'Attendance marked', 'In at ' + hm(r.inTime), '', live) : btn('t2 ready', ico('att'), 'Mark attendance', 'Record your IN time', 'markIn()', live);
   if (can('dash_btn_lunch') && can('att_lunch')) {
-    if (r.lunchStart && !r.lunchEnd) h += btn('t3 running', PAUSE, 'On lunch', '<span class="lleft"></span>', "lunchOp('end')", '<span class="when"><em class="lrun" data-from="' + esc(r.lunchStart) + '">00:00</em><small>Tap to end</small></span><u></u>');
+    if (r.lunchStart && !r.lunchEnd) h += btn('t3 running', PAUSE, 'On lunch', '<span class="lleft"></span>', "lunchOp('end')", EATING + '<span class="when"><em class="lrun" data-from="' + esc(r.lunchStart) + '">00:00</em><small>Tap to end</small></span><u></u>');
     else if (r.lunchStart) h += btn('t3 done', ico('lunch'), 'Lunch done', hm(r.lunchStart) + ' to ' + hm(r.lunchEnd), '', live);
     else if (r.outTime) h += btn('t3 done', ico('lunch'), 'Lunch break', 'You have checked out', '', live);
     else h += btn('t3 ready', PLAY, 'Start lunch', 'Tap to start the timer', "lunchOp('start')", live);
@@ -89,7 +90,18 @@ function taskQuick() {
     submit('saveTask', { title: title, project: project, assignee: $('#qa') ? val('qa') : me.email, priority: 'Medium', status: 'To Do' }, 'Task added');
   };
 }
-async function markIn() { if (await ask('Mark your attendance for today? Your IN time is recorded now.', 'Yes, mark attendance')) act(() => call('attIn'), 'Attendance marked. Have a great day!'); }
+/* check in: shows the present time; it can be changed only here, before submitting */
+function markIn() {
+  const now = dhakaTime().slice(0, 5);
+  modal('<h3>Mark attendance</h3><p class="mu">Present time is <b>' + now + '</b>. If you came earlier and forgot, change the time now. It cannot be changed here after you submit.</p>' +
+    '<label>Your IN time</label><input type="time" id="inT" value="' + now + '" max="' + now + '"><div class="end"><button onclick="closeM()">Cancel</button><button class="p" id="sv">Submit attendance</button></div>');
+  $('#sv').onclick = () => {
+    const t = val('inT');
+    if (!t) { toast('Enter the time.', 'err'); return; }
+    if (t > dhakaTime().slice(0, 5)) { toast('IN time cannot be later than the present time.', 'err'); return; }
+    submit('attIn', t === now ? {} : { inTime: t }, 'Attendance marked. Have a great day!');
+  };
+}
 function lunchOp(op) { act(() => call('attLunch', { op: op }), op === 'start' ? 'Lunch break started' : 'Lunch break ended'); }
 /* employees list + graph */
 function teamBlock() {

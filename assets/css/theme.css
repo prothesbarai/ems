@@ -220,3 +220,8 @@ html .sec2:has(#h_purge) .swr,html .sec2:has(#h_purge) .swr:hover{color:#fecaca;
 html .sec2:has(#h_purge){container-type:inline-size}
 @container (max-width:640px){.sec2:has(#h_purge) .sech2::after{display:none}}
 @media(prefers-reduced-motion:reduce){aside nav a[href="purge.html"],.sec2:has(#h_purge){animation:none!important}}
+
+/* lunch running: boy and girl eating, inside the button so its height stays the same */
+.tbtn svg.eat{width:118px;height:56px;flex:none;margin:-3px 0;fill:initial;stroke:none;stroke-width:1}
+.tbtn.running .lbl{flex:1;min-width:0}
+@media(max-width:520px){.tbtn svg.eat{width:84px;height:44px}html .tbar .tbtn.running i{display:none}}
