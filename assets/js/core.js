@@ -287,9 +287,9 @@ function syncNav(page) { const n = $('aside nav'); if (n) { const h = navHTML(pa
 /* desktop: hide the side menu for a full screen page. The choice is remembered on this device */
 function navCollapse() {
   const set = off => { document.documentElement.classList.toggle('navoff', off); try { localStorage.setItem('bb:navoff', off ? '1' : ''); } catch (e) {} };
-  const btn = (cls, label, path, off) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.title = label; b.setAttribute('aria-label', label); b.innerHTML = '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16' + path + '"/></svg>'; b.onclick = () => set(off); return b; };
-  $('aside').appendChild(btn('navhide', 'Hide menu', 'M16 9l-3 3 3 3', true));
-  document.body.appendChild(btn('navshow', 'Show menu', 'M14 9l3 3-3 3', false));
+  const btn = (cls, label, path, off) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.title = label; b.setAttribute('aria-label', label); b.innerHTML = '<svg viewBox="0 0 24 24"><path d="' + path + '"/></svg>'; b.onclick = () => set(off); return b; };
+  $('aside').appendChild(btn('navhide', 'Hide menu', 'M12 7l-5 5 5 5M18 7l-5 5 5 5', true));
+  document.body.appendChild(btn('navshow', 'Show menu', 'M6 7l5 5-5 5M12 7l5 5-5 5', false));
   let off = false; try { off = localStorage.getItem('bb:navoff') === '1'; } catch (e) {}
   set(off);
 }
