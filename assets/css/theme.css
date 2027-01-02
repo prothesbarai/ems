@@ -225,3 +225,24 @@ html .sec2:has(#h_purge){container-type:inline-size}
 .tbtn svg.eat{width:118px;height:56px;flex:none;margin:-3px 0;fill:initial;stroke:none;stroke-width:1}
 .tbtn.running .lbl{flex:1;min-width:0}
 @media(max-width:520px){.tbtn svg.eat{width:84px;height:44px}html .tbar .tbtn.running i{display:none}}
+
+/* finished buttons: green, glowing ring, self-drawing tick and a DONE stamp */
+html .tbar .tbtn.complete:disabled{opacity:1;background:linear-gradient(135deg,#047857,#10b981);box-shadow:inset 0 0 0 2px #a7f3d0,0 10px 22px -10px #047857;animation:done-glow 2.4s ease-in-out infinite}
+.tbtn.complete::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 40%,rgba(255,255,255,.3) 50%,transparent 60%);transform:translateX(-100%);animation:sheen 3.6s ease-in-out infinite;pointer-events:none}
+.tbtn.complete i{background:#fff;color:#047857;border-radius:50%;animation:done-pop .6s cubic-bezier(.3,1.7,.5,1)}
+.tbtn.complete svg.tick{width:30px;height:30px;stroke-width:2.6}
+/* the tick draws once and stays */
+.tick circle,.tick path{stroke-dasharray:100;animation:done-draw .7s ease-out both}
+.tick path{animation:done-draw .6s .5s ease-out both}
+.tbtn.complete .lbl b{white-space:nowrap}
+.stamp{position:relative;flex:none;display:block!important;padding:3px 12px;border:2.5px solid #fff;border-radius:9px;font-size:16px;font-weight:900;letter-spacing:.14em;transform:rotate(-9deg);animation:done-stamp 3.6s ease-in-out infinite}
+.stamp s{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:2px;background:#fde047;opacity:0;animation:done-burst 3.6s ease-out infinite;--x:-44px;--y:-20px}
+.stamp s:nth-child(2){--x:0px;--y:-30px;background:#fff}.stamp s:nth-child(3){--x:44px;--y:-20px;background:#f9a8d4}
+.stamp s:nth-child(4){--x:-44px;--y:20px;background:#93c5fd}.stamp s:nth-child(5){--x:0px;--y:30px}.stamp s:nth-child(6){--x:44px;--y:20px;background:#fff}
+@keyframes done-glow{50%{box-shadow:inset 0 0 0 2px #fff,0 0 22px rgba(16,185,129,.85)}}
+@keyframes done-pop{from{transform:scale(0) rotate(-90deg)}}
+@keyframes done-draw{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@keyframes done-stamp{0%,30%{transform:rotate(-9deg) scale(1)}34%{transform:rotate(-9deg) scale(1.45)}40%{transform:rotate(-9deg) scale(.92)}45%,100%{transform:rotate(-9deg) scale(1)}}
+@keyframes done-burst{0%,38%{opacity:0;transform:translate(0,0)}41%{opacity:1}62%,100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(220deg)}}
+@media(max-width:520px){.stamp{font-size:12px;padding:2px 7px;letter-spacing:.08em}html .tbar .tbtn.complete{gap:7px;padding-left:10px;padding-right:10px}.tbtn.complete .when small{display:none}.tbtn.complete .lbl b{font-size:13px}.tbtn.complete i{width:32px;height:32px}.tbtn.complete svg.tick{width:24px;height:24px}.tbtn.complete .when em{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.tbtn.complete,.tbtn.complete::after,.tbtn.complete i,.tick circle,.tick path,.stamp,.stamp s{animation:none!important}}
